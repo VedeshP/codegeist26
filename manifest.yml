@@ -5,20 +5,30 @@ modules:
       resolver:
         function: resolver
       render: native
-      title: Global page
+      title: VeriGate Control Plane
   jira:issuePanel:
     - key: jira-issue-panel
       resource: main-ui-kit/entry-2
       resolver:
         function: resolver-2
       render: native
-      title: Issue panel
+      title: VeriGate Gate & Provenance
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  sql:
+    - key: verigate-sql
+      engine: mysql
+  trigger:
+    - key: on-app-installed
+      function: lifecycle-fn
+      events:
+        - avi:forge:installed:app
   function:
     - key: resolver
       handler: jira-global-page.handler
     - key: resolver-2
       handler: jira-issue-panel.handler
+    - key: lifecycle-fn
+      handler: lifecycle.onAppInstalled
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit
