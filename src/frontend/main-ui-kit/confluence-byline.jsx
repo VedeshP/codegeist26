@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Badge,
+  Box,
   Button,
   Code,
   Heading,
@@ -9,9 +10,19 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   Stack,
-  Text
+  Text,
+  xcss
 } from '@forge/react';
 import { invoke, realtime, view } from '@forge/bridge';
+
+const bylineCardStyle = xcss({
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.medium',
+  padding: 'space.150',
+  backgroundColor: 'elevation.surface'
+});
 
 const LIVE_CHANNEL = 'verigate-live-events';
 
@@ -73,62 +84,70 @@ const App = () => {
 
   if (loading) {
     return (
-      <Inline space="space.100" alignBlock="center">
-        <Spinner size="small" />
-        <Text>Checking VeriGate Policy Graph...</Text>
-      </Inline>
+      <Box padding="space.200">
+        <Inline space="space.100" alignBlock="center">
+          <Spinner size="small" />
+          <Text>Checking VeriGate Policy Graph...</Text>
+        </Inline>
+      </Box>
     );
   }
 
   const impacted = state?.downstreamImpacted || [];
 
   return (
-    <Stack space="space.200">
-      <Inline spread="space-between" alignBlock="center">
-        <Heading as="h3">VeriGate FinTech Policy Impact</Heading>
-        <Lozenge appearance={state?.tracked ? 'success' : 'default'}>
-          {state?.tracked ? `TRACKED v${state?.versionNumber || 1}` : 'UNTRACKED'}
-        </Lozenge>
-      </Inline>
+    <Box padding="space.200">
+      <Stack space="space.200">
+        <Box xcss={bylineCardStyle}>
+          <Stack space="space.100">
+            <Inline spread="space-between" alignBlock="center" shouldWrap>
+              <Heading as="h3">VeriGate FinTech Policy Impact</Heading>
+              <Lozenge appearance={state?.tracked ? 'success' : 'default'}>
+                {state?.tracked ? `TRACKED v${state?.versionNumber || 1}` : 'UNTRACKED'}
+              </Lozenge>
+            </Inline>
 
-      <Text>
-        Page Node: <Code>{state?.pageNodeKey}</Code> | Governed Jira Items:{' '}
-        <Badge appearance="important">{impacted.length}</Badge>
-      </Text>
-
-      {notice && (
-        <SectionMessage appearance={notice.appearance} title={notice.title}>
-          <Text>{notice.text}</Text>
-        </SectionMessage>
-      )}
-
-      {impacted.length > 0 && (
-        <SectionMessage appearance="information" title="Downstream Dependency Graph">
-          <Stack space="space.050">
-            {impacted.map((item) => (
-              <Text key={item.nodeKey}>
-                • {item.nodeKey} (hop {item.hopDistance}, impact {item.propagationScore}) — {item.title}
-              </Text>
-            ))}
+            <Text>
+              Page Node: <Code>{state?.pageNodeKey}</Code> | Governed Jira Items:{' '}
+              <Badge appearance="important">{impacted.length}</Badge>
+            </Text>
           </Stack>
-        </SectionMessage>
-      )}
+        </Box>
 
-      <Inline space="space.100">
-        {!state?.tracked ? (
-          <Button appearance="primary" isDisabled={busy} onClick={() => runAction('registerConfluenceAdr')}>
-            Register as FinTech ADR/Policy
-          </Button>
-        ) : (
-          <Button appearance="warning" isDisabled={busy} onClick={() => runAction('propagateConfluenceDrift')}>
-            Propagate Revision Drift
-          </Button>
+        {notice && (
+          <SectionMessage appearance={notice.appearance} title={notice.title}>
+            <Text>{notice.text}</Text>
+          </SectionMessage>
         )}
-        <Button appearance="subtle" isDisabled={busy} onClick={() => loadState(pageId)}>
-          Refresh
-        </Button>
-      </Inline>
-    </Stack>
+
+        {impacted.length > 0 && (
+          <SectionMessage appearance="information" title="Downstream Dependency Graph">
+            <Stack space="space.075">
+              {impacted.map((item) => (
+                <Text key={item.nodeKey}>
+                  • {item.nodeKey} (hop {item.hopDistance}, impact {item.propagationScore}) — {item.title}
+                </Text>
+              ))}
+            </Stack>
+          </SectionMessage>
+        )}
+
+        <Inline space="space.100" shouldWrap>
+          {!state?.tracked ? (
+            <Button appearance="primary" isDisabled={busy} onClick={() => runAction('registerConfluenceAdr')}>
+              Register as FinTech ADR/Policy
+            </Button>
+          ) : (
+            <Button appearance="warning" isDisabled={busy} onClick={() => runAction('propagateConfluenceDrift')}>
+              Propagate Revision Drift
+            </Button>
+          )}
+          <Button appearance="subtle" isDisabled={busy} onClick={() => loadState(pageId)}>
+            Refresh
+          </Button>
+        </Inline>
+      </Stack>
+    </Box>
   );
 };
 

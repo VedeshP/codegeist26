@@ -167,17 +167,16 @@ export async function appendProvenanceEntry({
  */
 export async function getLedgerEntries({ issueKey = null, limit = 50 } = {}) {
   await ensureSchema();
-  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 50));
+  const safeLimit = Math.max(1, Math.min(200, Math.trunc(Number(limit)) || 50));
 
+  // TiDB/Forge SQL prepared statements reject bound parameters in LIMIT ? (ER_WRONG_ARGUMENTS).
   const query = issueKey
     ? `SELECT seq_id, entry_id, issue_key, actor_id, actor_type, event_type, ac_hash, policy_bundle_hash, agent_rationale_json, payload_json, prev_hash, entry_hash, timestamp_iso
-       FROM provenance_ledger WHERE issue_key = ? ORDER BY seq_id DESC LIMIT ?`
+       FROM provenance_ledger WHERE issue_key = ? ORDER BY seq_id DESC LIMIT ${safeLimit}`
     : `SELECT seq_id, entry_id, issue_key, actor_id, actor_type, event_type, ac_hash, policy_bundle_hash, agent_rationale_json, payload_json, prev_hash, entry_hash, timestamp_iso
-       FROM provenance_ledger ORDER BY seq_id DESC LIMIT ?`;
+       FROM provenance_ledger ORDER BY seq_id DESC LIMIT ${safeLimit}`;
 
-  const stmt = issueKey
-    ? sql.prepare(query).bindParams(issueKey, safeLimit)
-    : sql.prepare(query).bindParams(safeLimit);
+  const stmt = issueKey ? sql.prepare(query).bindParams(issueKey) : sql.prepare(query);
 
   const { rows } = await stmt.execute();
   return rows.map((row) => ({

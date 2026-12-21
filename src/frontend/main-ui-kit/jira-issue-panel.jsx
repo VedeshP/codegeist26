@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Badge,
+  Box,
   Button,
   Code,
   Heading,
@@ -9,9 +10,19 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   Stack,
-  Text
+  Text,
+  xcss
 } from '@forge/react';
 import { invoke, realtime, view } from '@forge/bridge';
+
+const panelCardStyle = xcss({
+  borderColor: 'color.border',
+  borderStyle: 'solid',
+  borderWidth: 'border.width',
+  borderRadius: 'radius.medium',
+  padding: 'space.150',
+  backgroundColor: 'elevation.surface'
+});
 
 const LIVE_CHANNEL = 'verigate-live-events';
 
@@ -100,10 +111,12 @@ const App = () => {
 
   if (loading) {
     return (
-      <Inline space="space.100" alignBlock="center">
-        <Spinner size="small" />
-        <Text>Evaluating VeriGate FinTech Gate...</Text>
-      </Inline>
+      <Box padding="space.200">
+        <Inline space="space.100" alignBlock="center">
+          <Spinner size="small" />
+          <Text>Evaluating VeriGate FinTech Gate...</Text>
+        </Inline>
+      </Box>
     );
   }
 
@@ -113,82 +126,90 @@ const App = () => {
   const quorum = data?.quorum;
 
   return (
-    <Stack space="space.200">
-      <Inline spread="space-between" alignBlock="center">
-        <Inline space="space.100" alignBlock="center">
-          <Heading as="h3">VeriGate Gate</Heading>
-          <Lozenge appearance={decisionAppearance(gate.decision)}>{gate.decision || 'PENDING'}</Lozenge>
-        </Inline>
-        <Inline space="space.100">
-          <Text>
-            Context: <Badge appearance="primary">{gate.contextQualityScore ?? 0}</Badge>
-          </Text>
-          <Text>
-            Impact: <Badge appearance="important">{data?.impact?.impactScore ?? 0}</Badge>
-          </Text>
-        </Inline>
-      </Inline>
-
-      {notice && (
-        <SectionMessage appearance={notice.appearance} title={notice.title}>
-          <Text>{notice.text}</Text>
-        </SectionMessage>
-      )}
-
-      {gate.violations?.length > 0 ? (
-        <SectionMessage appearance="warning" title={`${gate.violations.length} FinTech Control Finding(s)`}>
-          <Stack space="space.050">
-            {gate.violations.map((v) => (
-              <Text key={v.policyId}>
-                • [{v.framework}] {v.policyId}: {v.reason}
+    <Box padding="space.200">
+      <Stack space="space.200">
+        <Box xcss={panelCardStyle}>
+          <Inline spread="space-between" alignBlock="center" shouldWrap>
+            <Inline space="space.100" alignBlock="center">
+              <Heading as="h3">VeriGate Gate</Heading>
+              <Lozenge appearance={decisionAppearance(gate.decision)}>{gate.decision || 'PENDING'}</Lozenge>
+            </Inline>
+            <Inline space="space.150">
+              <Text>
+                Context: <Badge appearance="primary">{gate.contextQualityScore ?? 0}</Badge>
               </Text>
-            ))}
+              <Text>
+                Impact: <Badge appearance="important">{data?.impact?.impactScore ?? 0}</Badge>
+              </Text>
+            </Inline>
+          </Inline>
+        </Box>
+
+        {notice && (
+          <SectionMessage appearance={notice.appearance} title={notice.title}>
+            <Text>{notice.text}</Text>
+          </SectionMessage>
+        )}
+
+        {gate.violations?.length > 0 ? (
+          <SectionMessage appearance="warning" title={`${gate.violations.length} FinTech Control Finding(s)`}>
+            <Stack space="space.075">
+              {gate.violations.map((v) => (
+                <Text key={v.policyId}>
+                  • [{v.framework}] {v.policyId}: {v.reason}
+                </Text>
+              ))}
+            </Stack>
+          </SectionMessage>
+        ) : (
+          <SectionMessage appearance="success" title="All FinTech Controls Cleared">
+            <Text>Confidence Score: {gate.confidenceScore ?? 100}/100</Text>
+          </SectionMessage>
+        )}
+
+        <Inline space="space.100" shouldWrap>
+          <Button appearance="primary" isDisabled={busy} onClick={() => handleAction('acquireIssueLock')}>
+            Lock Context
+          </Button>
+          <Button
+            appearance="subtle"
+            isDisabled={busy}
+            onClick={() =>
+              handleAction('approveIssueQuorum', {
+                authorId: data?.authorId,
+                expectedEtag: quorum?.etag || null
+              })
+            }
+          >
+            4-Eyes Approve
+          </Button>
+          <Button
+            appearance="subtle"
+            isDisabled={busy}
+            onClick={() => handleAction('postGateVerdictComment')}
+          >
+            Post ADF Verdict
+          </Button>
+          <Button appearance="subtle" isDisabled={busy} onClick={() => loadPanel(issueKey)}>
+            Refresh
+          </Button>
+        </Inline>
+
+        <Box xcss={panelCardStyle}>
+          <Stack space="space.075">
+            <Text>
+              Active Locks: <Badge>{locks.length}</Badge> | Provenance Entries: <Badge>{ledger.length}</Badge>
+              {quorum ? ` | Quorum: ${quorum.decision}` : ''}
+            </Text>
+            {ledger[0] && (
+              <Text>
+                Latest Entry Hash: <Code>{`${ledger[0].entryHash.slice(0, 18)}...`}</Code>
+              </Text>
+            )}
           </Stack>
-        </SectionMessage>
-      ) : (
-        <SectionMessage appearance="success" title="All FinTech Controls Cleared">
-          <Text>Confidence Score: {gate.confidenceScore ?? 100}/100</Text>
-        </SectionMessage>
-      )}
-
-      <Inline space="space.100">
-        <Button appearance="primary" isDisabled={busy} onClick={() => handleAction('acquireIssueLock')}>
-          Lock Context
-        </Button>
-        <Button
-          appearance="subtle"
-          isDisabled={busy}
-          onClick={() =>
-            handleAction('approveIssueQuorum', {
-              authorId: data?.authorId,
-              expectedEtag: quorum?.etag || null
-            })
-          }
-        >
-          4-Eyes Approve
-        </Button>
-        <Button
-          appearance="subtle"
-          isDisabled={busy}
-          onClick={() => handleAction('postGateVerdictComment')}
-        >
-          Post ADF Verdict
-        </Button>
-        <Button appearance="subtle" isDisabled={busy} onClick={() => loadPanel(issueKey)}>
-          Refresh
-        </Button>
-      </Inline>
-
-      <Text>
-        Active Locks: <Badge>{locks.length}</Badge> | Provenance Entries: <Badge>{ledger.length}</Badge>
-        {quorum ? ` | Quorum: ${quorum.decision}` : ''}
-      </Text>
-      {ledger[0] && (
-        <Text>
-          Latest Entry Hash: <Code>{`${ledger[0].entryHash.slice(0, 18)}...`}</Code>
-        </Text>
-      )}
-    </Stack>
+        </Box>
+      </Stack>
+    </Box>
   );
 };
 
