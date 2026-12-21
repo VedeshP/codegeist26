@@ -14,6 +14,15 @@ modules:
       render: native
       title: VeriGate Gate & Provenance
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  confluence:contentBylineItem:
+    - key: verigate-confluence-byline
+      resource: main-ui-kit/entry-3
+      resolver:
+        function: confluence-byline-fn
+      render: native
+      title: VeriGate Policy Impact
+      tooltip: Inspect downstream FinTech Jira work items governed by this page
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   sql:
     - key: verigate-sql
       engine: mysql
@@ -205,6 +214,8 @@ modules:
       handler: jira-global-page.handler
     - key: resolver-2
       handler: jira-issue-panel.handler
+    - key: confluence-byline-fn
+      handler: confluence-byline.handler
     - key: lifecycle-fn
       handler: lifecycle.onAppInstalled
     - key: jira-events-fn
@@ -231,6 +242,8 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
     - read:confluence-content.summary
     - read:graph:issue:jira
     - read:graph:user:atlassian
@@ -240,6 +253,7 @@ resources:
     entry:
       entry: jira-global-page.jsx
       entry-2: jira-issue-panel.jsx
+      entry-3: confluence-byline.jsx
 app:
   runtime:
     name: nodejs26.x

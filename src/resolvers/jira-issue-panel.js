@@ -1,8 +1,8 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { extractAcceptanceCriteria } from '../core/adf.js';
+import { buildVeriGateCommentAdf, extractAcceptanceCriteria } from '../core/adf.js';
 import { evaluateFinTechGate, computeDependencyImpact } from '../core/graphAlgorithms.js';
-import { listPolicies, seedDefaultPolicies, getLedgerEntries } from '../db/ledgerRepository.js';
+import { appendProvenanceEntry, listPolicies, seedDefaultPolicies, getLedgerEntries } from '../db/ledgerRepository.js';
 import { loadGraphSnapshot, upsertArtifactNode } from '../db/graphRepository.js';
 import {
   acquireSemanticLock,
@@ -129,6 +129,50 @@ resolver.define('approveIssueQuorum', async (req) => {
   });
   const state = await evaluateLiveIssue(issueKey, reviewerId);
   return { quorumResult, ...state };
+});
+
+resolver.define('postGateVerdictComment', async (req) => {
+  const issueKey = req.context?.extension?.issue?.key || req.payload?.issueKey;
+  const accountId = req.context?.accountId || 'verigate-user';
+  const state = await evaluateLiveIssue(issueKey, accountId);
+
+  const gate = state.gate;
+  const bullets =
+    gate.violations.length > 0
+      ? gate.violations.map((v) => `[${v.framework}] ${v.policyId}: ${v.reason}`)
+      : [`All ${gate.passedControls.length} FinTech controls verified (CQS ${gate.contextQualityScore}/100).`];
+
+  const commentAdf = buildVeriGateCommentAdf({
+    panelType: gate.decision === 'PASS' ? 'success' : gate.decision === 'BLOCKED' ? 'error' : 'warning',
+    title: `VeriGate FinTech Compliance Verdict — Confidence ${gate.confidenceScore}/100`,
+    statusText: gate.decision,
+    statusColor: gate.decision === 'PASS' ? 'green' : gate.decision === 'BLOCKED' ? 'red' : 'yellow',
+    bullets
+  });
+
+  const commentRes = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ body: commentAdf })
+  });
+
+  if (!commentRes.ok) {
+    const errText = await commentRes.text();
+    return { commentPosted: false, commentError: `${commentRes.status}: ${errText.slice(0, 120)}`, ...state };
+  }
+
+  await appendProvenanceEntry({
+    issueKey,
+    actorId: accountId,
+    actorType: 'HUMAN',
+    eventType: 'VERDICT_COMMENT_POSTED',
+    acTextOrHash: issueKey,
+    agentRationale: { decision: gate.decision, confidenceScore: gate.confidenceScore },
+    payload: { violationsCount: gate.violations.length }
+  });
+
+  const updatedState = await evaluateLiveIssue(issueKey, accountId);
+  return { commentPosted: true, ...updatedState };
 });
 
 export const handler = resolver.getDefinitions();

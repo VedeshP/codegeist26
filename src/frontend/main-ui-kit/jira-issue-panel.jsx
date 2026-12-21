@@ -77,6 +77,19 @@ const App = () => {
           text: res.quorumResult.reason
         });
       }
+      if (res.commentPosted) {
+        setNotice({
+          appearance: 'success',
+          title: 'Verdict Posted to Jira',
+          text: `Structured ADF compliance verdict posted to ${issueKey}.`
+        });
+      } else if (res.commentError) {
+        setNotice({
+          appearance: 'error',
+          title: 'Comment Failed',
+          text: res.commentError
+        });
+      }
       setData(res);
     } catch (err) {
       setNotice({ appearance: 'error', title: 'Action Failed', text: err?.message || 'Unknown error' });
@@ -153,6 +166,13 @@ const App = () => {
           }
         >
           4-Eyes Approve
+        </Button>
+        <Button
+          appearance="subtle"
+          isDisabled={busy}
+          onClick={() => handleAction('postGateVerdictComment')}
+        >
+          Post ADF Verdict
         </Button>
         <Button appearance="subtle" isDisabled={busy} onClick={() => loadPanel(issueKey)}>
           Refresh

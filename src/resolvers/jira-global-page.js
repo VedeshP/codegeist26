@@ -19,6 +19,7 @@ import {
   releaseSemanticLock,
   submitQuorumReview
 } from '../db/concurrencyRepository.js';
+import { seedLiveJiraAndConfluenceArtifacts } from '../services/liveSiteSeeder.js';
 
 const resolver = new Resolver();
 
@@ -221,6 +222,13 @@ resolver.define('simulatePolicyDrift', async (req) => {
   });
   const state = await buildFullState();
   return { drift, ...state };
+});
+
+resolver.define('seedLiveAtlassianArtifacts', async (req) => {
+  const accountId = req.context?.accountId || 'system';
+  const seedResult = await seedLiveJiraAndConfluenceArtifacts(accountId);
+  const state = await buildFullState();
+  return { seedSummary: seedResult.summary, ...state };
 });
 
 export const handler = resolver.getDefinitions();

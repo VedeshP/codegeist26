@@ -82,6 +82,7 @@ const App = () => {
   const [lastDrift, setLastDrift] = useState(null);
   const [liveBanner, setLiveBanner] = useState(null);
   const [lockNotice, setLockNotice] = useState(null);
+  const [seedNotice, setSeedNotice] = useState(null);
 
   const loadStatus = async () => {
     try {
@@ -130,6 +131,9 @@ const App = () => {
           title: `4-Eyes Quorum Blocked (${res.quorumResult.code})`,
           text: res.quorumResult.reason
         });
+      }
+      if (res.seedSummary) {
+        setSeedNotice(res.seedSummary);
       }
       setStatus((prev) => ({
         ...prev,
@@ -251,6 +255,13 @@ const App = () => {
             {busy ? 'Running...' : 'Load FinTech Scenario & Solve'}
           </Button>
           <Button
+            appearance="default"
+            isDisabled={busy}
+            onClick={() => runAction('seedLiveAtlassianArtifacts')}
+          >
+            Seed Live Jira + Confluence Demo
+          </Button>
+          <Button
             appearance="warning"
             isDisabled={busy}
             onClick={() => runAction('simulatePolicyDrift', { nodeKey: 'ADR-PCI-14' })}
@@ -287,6 +298,16 @@ const App = () => {
       {lockNotice && (
         <SectionMessage appearance={lockNotice.appearance} title={lockNotice.title}>
           <Text>{lockNotice.text}</Text>
+        </SectionMessage>
+      )}
+
+      {seedNotice && (
+        <SectionMessage appearance="success" title="Live Atlassian Artifacts Provisioned">
+          <Text>
+            Jira Issues: {seedNotice.createdJiraIssues?.join(', ') || 'None'} | Confluence ADR:{' '}
+            {seedNotice.createdConfluencePage?.nodeKey || 'Fallback ADR-PCI-14'}
+            {seedNotice.warnings?.length ? ` (${seedNotice.warnings.join('; ')})` : ''}
+          </Text>
         </SectionMessage>
       )}
 
