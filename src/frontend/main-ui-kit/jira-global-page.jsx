@@ -10,6 +10,10 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   Text
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
@@ -33,11 +37,37 @@ const ledgerHead = {
   ]
 };
 
+const evaluationHead = {
+  cells: [
+    { key: 'issue', content: 'Work Item' },
+    { key: 'decision', content: 'Gate Decision' },
+    { key: 'cqs', content: 'Context Score' },
+    { key: 'impact', content: 'Dep. Impact' },
+    { key: 'findings', content: 'Top Finding' }
+  ]
+};
+
+const bottleneckHead = {
+  cells: [
+    { key: 'rank', content: 'Rank' },
+    { key: 'blocker', content: 'Minimum-Cut Blocker' },
+    { key: 'count', content: 'Unblocks' },
+    { key: 'tickets', content: 'Affected Items' }
+  ]
+};
+
+const decisionAppearance = (decision) => {
+  if (decision === 'PASS') return 'success';
+  if (decision === 'BLOCKED') return 'removed';
+  return 'moved';
+};
+
 const App = () => {
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [lastDrift, setLastDrift] = useState(null);
 
   const loadStatus = async () => {
     try {
@@ -45,7 +75,7 @@ const App = () => {
       const data = await invoke('getLedgerStatus');
       setStatus(data);
     } catch (err) {
-      setError(err?.message || 'Failed to load VeriGate ledger status');
+      setError(err?.message || 'Failed to load VeriGate status');
     } finally {
       setLoading(false);
     }
@@ -55,21 +85,20 @@ const App = () => {
     loadStatus();
   }, []);
 
-  const handleRecordCheckpoint = async () => {
+  const runAction = async (fnName, payload = {}) => {
     setBusy(true);
     setError(null);
     try {
-      const updated = await invoke('recordAuditCheck', {
-        issueKey: 'PAY-101',
-        summary: 'Verified FinTech policy bundle and ledger integrity'
-      });
+      const res = await invoke(fnName, payload);
+      if (res.drift) setLastDrift(res.drift);
       setStatus((prev) => ({
         ...prev,
-        integrity: updated.integrity,
-        entries: updated.entries
+        integrity: res.integrity ?? prev?.integrity,
+        entries: res.entries ?? prev?.entries,
+        portfolio: res.portfolio ?? prev?.portfolio
       }));
     } catch (err) {
-      setError(err?.message || 'Failed to append provenance entry');
+      setError(err?.message || `Action ${fnName} failed`);
     } finally {
       setBusy(false);
     }
@@ -79,7 +108,7 @@ const App = () => {
     return (
       <Stack space="space.200">
         <Spinner size="large" />
-        <Text>Initializing VeriGate Forge SQL Ledger...</Text>
+        <Text>Initializing VeriGate Forge SQL Control Plane...</Text>
       </Stack>
     );
   }
@@ -87,6 +116,11 @@ const App = () => {
   const policies = status?.policies || [];
   const integrity = status?.integrity || {};
   const entries = status?.entries || [];
+  const portfolio = status?.portfolio || {};
+  const evaluations = portfolio.evaluations || [];
+  const bottlenecks = portfolio.bottlenecks?.bottlenecks || [];
+  const waves = portfolio.waveSchedule?.waves || [];
+  const deferredBlocked = portfolio.waveSchedule?.deferredBlocked || [];
 
   const policyRows = policies.map((p) => ({
     key: p.policyId,
@@ -116,28 +150,90 @@ const App = () => {
     ]
   }));
 
+  const evalRows = evaluations.map((ev) => ({
+    key: ev.issueKey,
+    cells: [
+      { key: 'issue', content: <Lozenge>{ev.issueKey}</Lozenge> },
+      {
+        key: 'decision',
+        content: <Lozenge appearance={decisionAppearance(ev.decision)}>{ev.decision}</Lozenge>
+      },
+      { key: 'cqs', content: `${ev.contextQualityScore}/100` },
+      { key: 'impact', content: `${ev.impact?.impactScore ?? ev.propagationScore}/100` },
+      {
+        key: 'findings',
+        content:
+          ev.violations?.length > 0
+            ? `${ev.violations[0].policyId}: ${ev.violations[0].reason}`
+            : 'All FinTech controls verified'
+      }
+    ]
+  }));
+
+  const bottleneckRows = bottlenecks.map((b) => ({
+    key: b.blockerKey,
+    cells: [
+      { key: 'rank', content: `#${b.rank}` },
+      { key: 'blocker', content: b.title },
+      { key: 'count', content: <Badge appearance="important">{b.totalBlockedCount}</Badge> },
+      { key: 'tickets', content: b.allBlockedTickets.join(', ') }
+    ]
+  }));
+
   return (
     <Stack space="space.300">
       <Inline spread="space-between" alignBlock="center">
         <Stack space="space.050">
-          <Heading as="h1">VeriGate — FinTech Context & Provenance Control Plane</Heading>
+          <Heading as="h1">VeriGate — FinTech Context, Governance & Release Control Plane</Heading>
           <Text>
-            Tamper-evident Forge SQL provenance ledger and FinTech compliance policy engine.
+            Hash-chained provenance ledger, incremental drift propagation, minimum-cut bottleneck solver, and conflict-free wave scheduling.
           </Text>
         </Stack>
         <Inline space="space.100">
-          <Button appearance="primary" isDisabled={busy} onClick={handleRecordCheckpoint}>
-            {busy ? 'Appending...' : 'Record Signed Checkpoint'}
+          <Button
+            appearance="primary"
+            isDisabled={busy}
+            onClick={() => runAction('seedSamplePortfolioGraph')}
+          >
+            {busy ? 'Running...' : 'Load FinTech Scenario & Solve'}
           </Button>
-          <Button appearance="subtle" isDisabled={busy} onClick={loadStatus}>
-            Verify Chain
+          <Button
+            appearance="warning"
+            isDisabled={busy}
+            onClick={() => runAction('simulatePolicyDrift', { nodeKey: 'ADR-PCI-14' })}
+          >
+            Simulate PCI ADR Drift
+          </Button>
+          <Button
+            appearance="subtle"
+            isDisabled={busy}
+            onClick={() =>
+              runAction('recordAuditCheck', {
+                issueKey: 'PAY-101',
+                summary: 'Verified FinTech policy bundle and ledger integrity'
+              })
+            }
+          >
+            Sign Checkpoint
           </Button>
         </Inline>
       </Inline>
 
       {error && (
-        <SectionMessage appearance="error" title="Ledger Error">
+        <SectionMessage appearance="error" title="VeriGate Error">
           <Text>{error}</Text>
+        </SectionMessage>
+      )}
+
+      {lastDrift && (
+        <SectionMessage
+          appearance="warning"
+          title={`Incremental Drift Propagated from ${lastDrift.changedNodeKey}`}
+        >
+          <Text>
+            Invalidated {lastDrift.totalImpacted} downstream item(s):{' '}
+            {lastDrift.impactedNodes.map((n) => `${n.nodeKey} (hop ${n.hopDistance})`).join(', ') || 'None'}
+          </Text>
         </SectionMessage>
       )}
 
@@ -149,28 +245,87 @@ const App = () => {
           <Text>{integrity.reason}</Text>
           <Inline space="space.200">
             <Text>
-              Entries: <Badge appearance="primary">{integrity.totalEntries ?? 0}</Badge>
+              Ledger Entries: <Badge appearance="primary">{integrity.totalEntries ?? 0}</Badge>
             </Text>
             <Text>
-              Merkle Root: <Code>{integrity.merkleRoot || 'N/A'}</Code>
+              Ledger Merkle Root: <Code>{integrity.merkleRoot || 'N/A'}</Code>
             </Text>
           </Inline>
         </Stack>
       </SectionMessage>
 
-      <Stack space="space.150">
-        <Heading as="h2">Active FinTech Policy Pack ({policies.length})</Heading>
-        <DynamicTable head={policyHead} rows={policyRows} emptyView={<Text>No policies seeded.</Text>} />
-      </Stack>
+      <Tabs id="verigate-tabs">
+        <TabList>
+          <Tab>Governance & Release Waves ({evaluations.length})</Tab>
+          <Tab>FinTech Policy Pack ({policies.length})</Tab>
+          <Tab>Provenance Ledger ({entries.length})</Tab>
+        </TabList>
 
-      <Stack space="space.150">
-        <Heading as="h2">Recent Provenance Ledger Entries ({entries.length})</Heading>
-        <DynamicTable
-          head={ledgerHead}
-          rows={ledgerRows}
-          emptyView={<Text>No ledger entries recorded yet.</Text>}
-        />
-      </Stack>
+        <TabPanel>
+          <Stack space="space.250">
+            <Stack space="space.100">
+              <Heading as="h2">Work Item Gate Evaluations & Context Quality</Heading>
+              <DynamicTable
+                head={evaluationHead}
+                rows={evalRows}
+                emptyView={<Text>Click "Load FinTech Scenario & Solve" to evaluate work items.</Text>}
+              />
+            </Stack>
+
+            <Stack space="space.100">
+              <Heading as="h2">Minimum-Cut Bottleneck Solver (Highest-Leverage Unblocks)</Heading>
+              <DynamicTable
+                head={bottleneckHead}
+                rows={bottleneckRows}
+                emptyView={<Text>No blocking bottlenecks detected.</Text>}
+              />
+            </Stack>
+
+            <Stack space="space.100">
+              <Heading as="h2">Conflict-Graph Release Wave Schedule</Heading>
+              {waves.length === 0 ? (
+                <Text>No schedulable waves computed yet.</Text>
+              ) : (
+                waves.map((w) => (
+                  <SectionMessage
+                    key={String(w.waveNumber)}
+                    appearance="information"
+                    title={`Release Wave ${w.waveNumber} — ${w.items.length} item(s) | Impact Budget: ${w.totalImpact}`}
+                  >
+                    <Text>
+                      Items: {w.items.map((i) => `${i.issueKey} (${i.decision})`).join(', ')} | Locked Resources:{' '}
+                      {w.lockedResources.join(', ') || 'None'}
+                    </Text>
+                  </SectionMessage>
+                ))
+              )}
+              {deferredBlocked.length > 0 && (
+                <SectionMessage appearance="error" title={`Deferred (Blocked): ${deferredBlocked.length} item(s)`}>
+                  <Text>{deferredBlocked.map((d) => `${d.issueKey}: ${d.reason}`).join(' | ')}</Text>
+                </SectionMessage>
+              )}
+            </Stack>
+          </Stack>
+        </TabPanel>
+
+        <TabPanel>
+          <Stack space="space.150">
+            <Heading as="h2">Active FinTech Policy Pack ({policies.length})</Heading>
+            <DynamicTable head={policyHead} rows={policyRows} emptyView={<Text>No policies seeded.</Text>} />
+          </Stack>
+        </TabPanel>
+
+        <TabPanel>
+          <Stack space="space.150">
+            <Heading as="h2">Recent Provenance Ledger Entries ({entries.length})</Heading>
+            <DynamicTable
+              head={ledgerHead}
+              rows={ledgerRows}
+              emptyView={<Text>No ledger entries recorded yet.</Text>}
+            />
+          </Stack>
+        </TabPanel>
+      </Tabs>
     </Stack>
   );
 };
