@@ -5,7 +5,6 @@ import ForgeReconciler, {
   Button,
   Code,
   DynamicTable,
-  Grid,
   Heading,
   Inline,
   Lozenge,
@@ -380,7 +379,7 @@ const App = () => {
         )}
 
         {integrity && (
-          <Grid templateColumns="repeat(4, 1fr)" gap="space.200">
+          <Inline space="space.200" grow="fill" shouldWrap>
             <Box xcss={metricCardStyle}>
               <Stack space="space.075">
                 <Text color="color.text.subtle">Provenance Chain</Text>
@@ -424,7 +423,7 @@ const App = () => {
                 </Inline>
               </Stack>
             </Box>
-          </Grid>
+          </Inline>
         )}
 
         {integrity && (
