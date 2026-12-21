@@ -11,6 +11,7 @@
     "@forge/realtime": "^1.0.3",
     "@forge/resolver": "^2.0.0",
     "@forge/sql": "^4.0.13",
+    "@forge/teamwork-graph": "^5.5.0",
     "react": "^18.2.0"
   }
 }

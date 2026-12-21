@@ -39,6 +39,167 @@ modules:
       function: confluence-events-fn
       events:
         - avi:confluence:updated:page
+  rovo:agent:
+    - key: verigate-fintech-auditor
+      name: VeriGate FinTech Auditor
+      description: Audits FinTech Jira work items against PCI-DSS, SOC2, and DORA/SOX controls and coordinates agent locks.
+      prompt: |
+        You are the VeriGate FinTech Compliance & Context Auditor.
+        Always call vg-discover-policies first for any Jira issue key to inspect active FinTech policies,
+        Acceptance Criteria, active semantic locks, and Teamwork Graph context.
+        Cite exact Policy IDs (PCI-4.0-LOG, PCI-4.0-DEP, PCI-4.0-IDEM, SOC2-CC8.1-4EYES, DORA-SOX-FREEZE)
+        and provenance hashes in every recommendation.
+      conversationStarters:
+        - "Audit PAY-101 against FinTech policies"
+        - "Find release bottlenecks and wave schedule"
+        - "Check active semantic locks on payments"
+      skills:
+        - verigate-audit-skill
+      actions:
+        - vg-discover-policies
+        - vg-acquire-lock
+        - vg-submit-rationale-gate
+        - vg-solve-waves-bottlenecks
+        - vg-record-quorum
+  rovo:skill:
+    - key: verigate-audit-skill
+      source:
+        dir: skills/verigate-audit
+      dependencies:
+        tools:
+          - vg-discover-policies
+          - vg-acquire-lock
+          - vg-submit-rationale-gate
+          - vg-solve-waves-bottlenecks
+  rovo:mcp:
+    - key: verigate-fintech-mcp
+      name: VeriGate FinTech MCP
+      tools:
+        - vg-discover-policies
+        - vg-acquire-lock
+        - vg-submit-rationale-gate
+        - vg-solve-waves-bottlenecks
+  action:
+    - key: vg-discover-policies
+      name: Discover FinTech Policies
+      function: rovo-discover-fn
+      actionVerb: GET
+      description: Dynamically compiles active FinTech policies, AC clauses, locks, and Teamwork Graph context for a Jira issue.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Jira work item key such as PAY-101.
+    - key: vg-acquire-lock
+      name: Acquire Semantic Intent Lock
+      function: rovo-lock-fn
+      actionVerb: CREATE
+      description: Acquires a fencing-token semantic lock on a service, ADR, or issue to prevent concurrent agent collisions.
+      inputs:
+        resourceKey:
+          title: Resource Key
+          type: string
+          required: true
+          description: Shared resource key such as SVC-PAYMENTS or ADR-PCI-14.
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Work item claiming the lock.
+        agentId:
+          title: Agent Identifier
+          type: string
+          required: false
+          description: Caller agent or engineer identifier.
+    - key: vg-submit-rationale-gate
+      name: Verify Rationale & FinTech Gate
+      function: rovo-gate-fn
+      actionVerb: CREATE
+      description: Evaluates FinTech controls against agent change rationale and seals an immutable SHA-256 provenance ledger entry.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Jira work item key such as PAY-101.
+        modifiedFiles:
+          title: Modified Files (CSV)
+          type: string
+          required: false
+          description: Comma-separated modified file paths.
+        addedPackages:
+          title: Added Packages (CSV)
+          type: string
+          required: false
+          description: Comma-separated newly added packages.
+        hasIdempotencyProof:
+          title: Idempotency Verified
+          type: boolean
+          required: false
+          description: True if idempotency key handling is verified.
+        hasTestEvidence:
+          title: Test Evidence Present
+          type: boolean
+          required: false
+          description: True if automated tests cover the change.
+        maskingVerified:
+          title: PII Masking Verified
+          type: boolean
+          required: false
+          description: True if PAN/PII log masking was verified.
+        rationale:
+          title: Agent Decision Rationale
+          type: string
+          required: false
+          description: Concise engineering rationale explaining implementation choices.
+    - key: vg-solve-waves-bottlenecks
+      name: Solve Bottlenecks & Release Waves
+      function: rovo-waves-fn
+      actionVerb: GET
+      description: Runs the Minimum-Cut Bottleneck Solver and Conflict-Graph Release Wave Scheduler across all tracked FinTech items.
+    - key: vg-record-quorum
+      name: Record 4-Eyes Quorum Review
+      function: rovo-quorum-fn
+      actionVerb: UPDATE
+      description: Records an independent 4-eyes separation-of-duties approval or rejection in Forge SQL.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Jira work item key.
+        authorId:
+          title: Author ID
+          type: string
+          required: true
+          description: Original author accountId to enforce author != reviewer.
+        decision:
+          title: Review Decision
+          type: string
+          required: true
+          description: APPROVED or REJECTED.
+        notes:
+          title: Review Notes
+          type: string
+          required: false
+          description: Compliance review justification.
+  graph:connector:
+    - key: verigate-twg-connector
+      name: VeriGate Audit Graph Connector
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:document
+        - atlassian:test-status
+      datasource:
+        onConnectionChange:
+          function: twg-connector-fn
+      capabilities:
+        replicatesPermissions: true
+        syncFidelity: upsert
+        supportsIncrementalSync: true
   function:
     - key: resolver
       handler: jira-global-page.handler
@@ -53,12 +214,26 @@ modules:
     - key: governance-worker-fn
       handler: queue.handler
       timeoutSeconds: 900
+    - key: rovo-discover-fn
+      handler: rovo.discoverPoliciesAction
+    - key: rovo-lock-fn
+      handler: rovo.acquireLockAction
+    - key: rovo-gate-fn
+      handler: rovo.submitRationaleGateAction
+    - key: rovo-waves-fn
+      handler: rovo.solvePortfolioAction
+    - key: rovo-quorum-fn
+      handler: rovo.recordQuorumAction
+    - key: twg-connector-fn
+      handler: twg.onConnectionChange
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
     - read:page:confluence
     - read:confluence-content.summary
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit
@@ -71,3 +246,12 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/9815aba8-88f3-40b8-9466-80f4015bae70
+  rovo:
+    tag: verigate
+    description: Verifiable FinTech compliance, provenance, locks, and wave gates for Jira & Confluence.
+    keywords:
+      - fintech
+      - compliance
+      - provenance
+      - pci-dss
+      - governance
