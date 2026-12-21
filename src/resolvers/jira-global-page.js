@@ -13,35 +13,39 @@ import {
   upsertArtifactNode,
   upsertDependencyEdge
 } from '../db/graphRepository.js';
+import {
+  acquireSemanticLock,
+  listActiveLocks,
+  releaseSemanticLock,
+  submitQuorumReview
+} from '../db/concurrencyRepository.js';
 
 const resolver = new Resolver();
 
-resolver.define('getLedgerStatus', async () => {
+async function buildFullState() {
   await ensureSchema();
   let policies = await listPolicies(true);
   if (policies.length === 0) {
     policies = await seedDefaultPolicies();
   }
-  const [integrity, entries, portfolio] = await Promise.all([
+  const [integrity, entries, portfolio, activeLocks] = await Promise.all([
     verifyStoredLedgerIntegrity(),
-    getLedgerEntries({ limit: 20 }),
-    analyzePortfolioGovernance({ actorId: 'ui-load' })
+    getLedgerEntries({ limit: 25 }),
+    analyzePortfolioGovernance({ actorId: 'ui-load' }),
+    listActiveLocks()
   ]);
 
-  return {
-    policies,
-    integrity,
-    entries,
-    portfolio
-  };
-});
+  return { policies, integrity, entries, portfolio, activeLocks };
+}
+
+resolver.define('getLedgerStatus', async () => buildFullState());
 
 resolver.define('recordAuditCheck', async (req) => {
   const accountId = req.context?.accountId || 'unknown-user';
   const issueKey = req.payload?.issueKey || 'PAY-101';
   const summary = req.payload?.summary || 'Manual FinTech provenance checkpoint';
 
-  const entry = await appendProvenanceEntry({
+  await appendProvenanceEntry({
     issueKey,
     actorId: accountId,
     actorType: 'HUMAN',
@@ -51,16 +55,50 @@ resolver.define('recordAuditCheck', async (req) => {
     payload: { source: 'global-control-plane' }
   });
 
-  const [integrity, entries] = await Promise.all([
-    verifyStoredLedgerIntegrity(),
-    getLedgerEntries({ limit: 20 })
-  ]);
-
-  return { entry, integrity, entries };
+  return buildFullState();
 });
 
-resolver.define('seedSamplePortfolioGraph', async (req) => {
-  const accountId = req.context?.accountId || 'system';
+resolver.define('acquireLock', async (req) => {
+  const accountId = req.context?.accountId || 'human-engineer';
+  const result = await acquireSemanticLock({
+    resourceKey: req.payload?.resourceKey || 'SVC-PAYMENTS',
+    holderId: req.payload?.holderId || accountId,
+    holderType: req.payload?.holderType || 'HUMAN',
+    issueKey: req.payload?.issueKey || 'PAY-101',
+    lockMode: req.payload?.lockMode || 'WRITE_INTENT',
+    ttlSeconds: Number(req.payload?.ttlSeconds || 900)
+  });
+
+  const state = await buildFullState();
+  return { lockResult: result, ...state };
+});
+
+resolver.define('releaseLock', async (req) => {
+  const accountId = req.context?.accountId || 'human-engineer';
+  const result = await releaseSemanticLock({
+    resourceKey: req.payload?.resourceKey || 'SVC-PAYMENTS',
+    holderId: req.payload?.holderId || accountId
+  });
+  const state = await buildFullState();
+  return { releaseResult: result, ...state };
+});
+
+resolver.define('submitQuorum', async (req) => {
+  const accountId = req.context?.accountId || 'reviewer-user';
+  const result = await submitQuorumReview({
+    issueKey: req.payload?.issueKey || 'PAY-101',
+    authorId: req.payload?.authorId || 'dev-alice',
+    reviewerId: req.payload?.reviewerId || accountId,
+    decision: req.payload?.decision || 'APPROVED',
+    artifactVersion: req.payload?.artifactVersion || 'v1',
+    expectedEtag: req.payload?.expectedEtag || null,
+    notes: req.payload?.notes || '4-eyes review via VeriGate Control Plane'
+  });
+  const state = await buildFullState();
+  return { quorumResult: result, ...state };
+});
+
+resolver.define('seedSamplePortfolioGraph', async () => {
   await seedDefaultPolicies();
 
   await Promise.all([
@@ -170,13 +208,7 @@ resolver.define('seedSamplePortfolioGraph', async (req) => {
     upsertDependencyEdge({ sourceKey: 'KYC-201', targetKey: 'SVC-KYC', edgeType: 'MODIFIES_SERVICE', weight: 20 })
   ]);
 
-  const portfolio = await analyzePortfolioGovernance({ actorId: accountId });
-  const [integrity, entries] = await Promise.all([
-    verifyStoredLedgerIntegrity(),
-    getLedgerEntries({ limit: 20 })
-  ]);
-
-  return { portfolio, integrity, entries };
+  return buildFullState();
 });
 
 resolver.define('simulatePolicyDrift', async (req) => {
@@ -187,13 +219,8 @@ resolver.define('simulatePolicyDrift', async (req) => {
     actorId: accountId,
     reason: `Simulated Confluence revision update on ${changedNodeKey}`
   });
-  const portfolio = await analyzePortfolioGovernance({ actorId: accountId });
-  const [integrity, entries] = await Promise.all([
-    verifyStoredLedgerIntegrity(),
-    getLedgerEntries({ limit: 20 })
-  ]);
-
-  return { drift, portfolio, integrity, entries };
+  const state = await buildFullState();
+  return { drift, ...state };
 });
 
 export const handler = resolver.getDefinitions();

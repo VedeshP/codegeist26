@@ -17,11 +17,28 @@ modules:
   sql:
     - key: verigate-sql
       engine: mysql
+  consumer:
+    - key: governance-queue-consumer
+      queue: verigate-governance-queue
+      resolver:
+        function: governance-worker-fn
+        method: processGovernanceEvent
   trigger:
     - key: on-app-installed
       function: lifecycle-fn
       events:
         - avi:forge:installed:app
+    - key: on-jira-issue-events
+      function: jira-events-fn
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: on-confluence-page-updated
+      function: confluence-events-fn
+      events:
+        - avi:confluence:updated:page
   function:
     - key: resolver
       handler: jira-global-page.handler
@@ -29,6 +46,19 @@ modules:
       handler: jira-issue-panel.handler
     - key: lifecycle-fn
       handler: lifecycle.onAppInstalled
+    - key: jira-events-fn
+      handler: events.onJiraIssueEvent
+    - key: confluence-events-fn
+      handler: events.onConfluencePageUpdated
+    - key: governance-worker-fn
+      handler: queue.handler
+      timeoutSeconds: 900
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:page:confluence
+    - read:confluence-content.summary
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit

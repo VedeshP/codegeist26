@@ -16,7 +16,9 @@ import ForgeReconciler, {
   Tabs,
   Text
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, realtime } from '@forge/bridge';
+
+const LIVE_CHANNEL = 'verigate-live-events';
 
 const policyHead = {
   cells: [
@@ -56,6 +58,16 @@ const bottleneckHead = {
   ]
 };
 
+const lockHead = {
+  cells: [
+    { key: 'resource', content: 'Resource' },
+    { key: 'holder', content: 'Holder' },
+    { key: 'issue', content: 'Work Item' },
+    { key: 'mode', content: 'Mode' },
+    { key: 'token', content: 'Fencing Token' }
+  ]
+};
+
 const decisionAppearance = (decision) => {
   if (decision === 'PASS') return 'success';
   if (decision === 'BLOCKED') return 'removed';
@@ -68,6 +80,8 @@ const App = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [lastDrift, setLastDrift] = useState(null);
+  const [liveBanner, setLiveBanner] = useState(null);
+  const [lockNotice, setLockNotice] = useState(null);
 
   const loadStatus = async () => {
     try {
@@ -83,19 +97,46 @@ const App = () => {
 
   useEffect(() => {
     loadStatus();
+    const subPromise = realtime.subscribeGlobal(LIVE_CHANNEL, (payload) => {
+      if (payload && typeof payload === 'object') {
+        setLiveBanner(
+          `[LIVE ${payload.eventType}] ${payload.resourceKey || payload.issueKey || payload.changedNodeKey || 'Event received'}`
+        );
+        loadStatus();
+      }
+    });
+    return () => {
+      subPromise.then((sub) => sub.unsubscribe()).catch(() => {});
+    };
   }, []);
 
   const runAction = async (fnName, payload = {}) => {
     setBusy(true);
     setError(null);
+    setLockNotice(null);
     try {
       const res = await invoke(fnName, payload);
       if (res.drift) setLastDrift(res.drift);
+      if (res.lockResult) {
+        setLockNotice({
+          appearance: res.lockResult.acquired ? 'success' : 'error',
+          title: res.lockResult.acquired ? 'Semantic Intent Lock Acquired' : 'Concurrent Lock Collision Detected',
+          text: `${res.lockResult.reason} (Fencing Token: #${res.lockResult.fencingToken})`
+        });
+      }
+      if (res.quorumResult && !res.quorumResult.ok) {
+        setLockNotice({
+          appearance: 'error',
+          title: `4-Eyes Quorum Blocked (${res.quorumResult.code})`,
+          text: res.quorumResult.reason
+        });
+      }
       setStatus((prev) => ({
         ...prev,
         integrity: res.integrity ?? prev?.integrity,
         entries: res.entries ?? prev?.entries,
-        portfolio: res.portfolio ?? prev?.portfolio
+        portfolio: res.portfolio ?? prev?.portfolio,
+        activeLocks: res.activeLocks ?? prev?.activeLocks
       }));
     } catch (err) {
       setError(err?.message || `Action ${fnName} failed`);
@@ -121,6 +162,7 @@ const App = () => {
   const bottlenecks = portfolio.bottlenecks?.bottlenecks || [];
   const waves = portfolio.waveSchedule?.waves || [];
   const deferredBlocked = portfolio.waveSchedule?.deferredBlocked || [];
+  const activeLocks = status?.activeLocks || [];
 
   const policyRows = policies.map((p) => ({
     key: p.policyId,
@@ -180,13 +222,24 @@ const App = () => {
     ]
   }));
 
+  const lockRows = activeLocks.map((l) => ({
+    key: l.resourceKey,
+    cells: [
+      { key: 'resource', content: <Code>{l.resourceKey}</Code> },
+      { key: 'holder', content: `${l.holderType}: ${l.holderId}` },
+      { key: 'issue', content: <Lozenge>{l.issueKey}</Lozenge> },
+      { key: 'mode', content: <Lozenge appearance="moved">{l.lockMode}</Lozenge> },
+      { key: 'token', content: <Badge appearance="primary">{`#${l.fencingToken}`}</Badge> }
+    ]
+  }));
+
   return (
     <Stack space="space.300">
       <Inline spread="space-between" alignBlock="center">
         <Stack space="space.050">
-          <Heading as="h1">VeriGate — FinTech Context, Governance & Release Control Plane</Heading>
+          <Heading as="h1">VeriGate — FinTech Context, Governance & Concurrency Control Plane</Heading>
           <Text>
-            Hash-chained provenance ledger, incremental drift propagation, minimum-cut bottleneck solver, and conflict-free wave scheduling.
+            Hash-chained provenance ledger, incremental drift propagation, fencing-token locks, 4-eyes quorum, and real-time WebSocket monitoring.
           </Text>
         </Stack>
         <Inline space="space.100">
@@ -225,6 +278,18 @@ const App = () => {
         </SectionMessage>
       )}
 
+      {liveBanner && (
+        <SectionMessage appearance="discovery" title="Real-Time Event Stream (@forge/realtime)">
+          <Text>{liveBanner}</Text>
+        </SectionMessage>
+      )}
+
+      {lockNotice && (
+        <SectionMessage appearance={lockNotice.appearance} title={lockNotice.title}>
+          <Text>{lockNotice.text}</Text>
+        </SectionMessage>
+      )}
+
       {lastDrift && (
         <SectionMessage
           appearance="warning"
@@ -256,7 +321,8 @@ const App = () => {
 
       <Tabs id="verigate-tabs">
         <TabList>
-          <Tab>Governance & Release Waves ({evaluations.length})</Tab>
+          <Tab>Governance & Waves ({evaluations.length})</Tab>
+          <Tab>Locks & 4-Eyes Quorum ({activeLocks.length})</Tab>
           <Tab>FinTech Policy Pack ({policies.length})</Tab>
           <Tab>Provenance Ledger ({entries.length})</Tab>
         </TabList>
@@ -305,6 +371,73 @@ const App = () => {
                 </SectionMessage>
               )}
             </Stack>
+          </Stack>
+        </TabPanel>
+
+        <TabPanel>
+          <Stack space="space.200">
+            <Inline space="space.100">
+              <Button
+                appearance="primary"
+                isDisabled={busy}
+                onClick={() =>
+                  runAction('acquireLock', {
+                    resourceKey: 'SVC-PAYMENTS',
+                    holderId: 'agent-rovo-dev',
+                    holderType: 'AI_AGENT',
+                    issueKey: 'PAY-101'
+                  })
+                }
+              >
+                Acquire Lock: Rovo Dev (PAY-101)
+              </Button>
+              <Button
+                appearance="warning"
+                isDisabled={busy}
+                onClick={() =>
+                  runAction('acquireLock', {
+                    resourceKey: 'SVC-PAYMENTS',
+                    holderId: 'agent-cursor-2',
+                    holderType: 'AI_AGENT',
+                    issueKey: 'PAY-102'
+                  })
+                }
+              >
+                Simulate Colliding Agent (PAY-102)
+              </Button>
+              <Button
+                appearance="subtle"
+                isDisabled={busy}
+                onClick={() =>
+                  runAction('releaseLock', {
+                    resourceKey: 'SVC-PAYMENTS',
+                    holderId: 'agent-rovo-dev'
+                  })
+                }
+              >
+                Release Lock
+              </Button>
+              <Button
+                appearance="subtle"
+                isDisabled={busy}
+                onClick={() =>
+                  runAction('submitQuorum', {
+                    issueKey: 'PAY-102',
+                    authorId: 'dev-alice',
+                    reviewerId: 'dev-alice',
+                    decision: 'APPROVED'
+                  })
+                }
+              >
+                Test Self-Approval Block (4-Eyes)
+              </Button>
+            </Inline>
+
+            <DynamicTable
+              head={lockHead}
+              rows={lockRows}
+              emptyView={<Text>No active semantic intent locks.</Text>}
+            />
           </Stack>
         </TabPanel>
 

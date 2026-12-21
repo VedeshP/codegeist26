@@ -1,17 +1,174 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Text } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import ForgeReconciler, {
+  Badge,
+  Button,
+  Code,
+  Heading,
+  Inline,
+  Lozenge,
+  SectionMessage,
+  Spinner,
+  Stack,
+  Text
+} from '@forge/react';
+import { invoke, realtime, view } from '@forge/bridge';
+
+const LIVE_CHANNEL = 'verigate-live-events';
+
+const decisionAppearance = (decision) => {
+  if (decision === 'PASS') return 'success';
+  if (decision === 'BLOCKED') return 'removed';
+  return 'moved';
+};
 
 const App = () => {
+  const [issueKey, setIssueKey] = useState(null);
   const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  const loadPanel = async (keyOverride = null) => {
+    try {
+      const res = await invoke('getIssueGateStatus', keyOverride ? { issueKey: keyOverride } : {});
+      setData(res);
+    } catch (err) {
+      setNotice({ appearance: 'error', title: 'Load Error', text: err?.message || 'Failed to inspect issue' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    invoke('getText', { example: 'my-invoke-variable' }).then(setData);
+    let active = true;
+    view.getContext().then((ctx) => {
+      if (!active) return;
+      const key = ctx?.extension?.issue?.key || null;
+      setIssueKey(key);
+      loadPanel(key);
+    });
+
+    const subPromise = realtime.subscribeGlobal(LIVE_CHANNEL, () => {
+      loadPanel();
+    });
+
+    return () => {
+      active = false;
+      subPromise.then((s) => s.unsubscribe()).catch(() => {});
+    };
   }, []);
+
+  const handleAction = async (fn, payload = {}) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await invoke(fn, { issueKey, ...payload });
+      if (res.lockResult) {
+        setNotice({
+          appearance: res.lockResult.acquired ? 'success' : 'error',
+          title: res.lockResult.acquired ? 'Lock Acquired' : 'Lock Collision',
+          text: res.lockResult.reason
+        });
+      }
+      if (res.quorumResult && !res.quorumResult.ok) {
+        setNotice({
+          appearance: 'error',
+          title: `Quorum Rejected (${res.quorumResult.code})`,
+          text: res.quorumResult.reason
+        });
+      }
+      setData(res);
+    } catch (err) {
+      setNotice({ appearance: 'error', title: 'Action Failed', text: err?.message || 'Unknown error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <Inline space="space.100" alignBlock="center">
+        <Spinner size="small" />
+        <Text>Evaluating VeriGate FinTech Gate...</Text>
+      </Inline>
+    );
+  }
+
+  const gate = data?.gate || {};
+  const locks = data?.activeLocks || [];
+  const ledger = data?.ledger || [];
+  const quorum = data?.quorum;
+
   return (
-    <>
-      <Text>Hello world!</Text>
-      <Text>{data ? data : 'Loading...'}</Text>
-    </>
+    <Stack space="space.200">
+      <Inline spread="space-between" alignBlock="center">
+        <Inline space="space.100" alignBlock="center">
+          <Heading as="h3">VeriGate Gate</Heading>
+          <Lozenge appearance={decisionAppearance(gate.decision)}>{gate.decision || 'PENDING'}</Lozenge>
+        </Inline>
+        <Inline space="space.100">
+          <Text>
+            Context: <Badge appearance="primary">{gate.contextQualityScore ?? 0}</Badge>
+          </Text>
+          <Text>
+            Impact: <Badge appearance="important">{data?.impact?.impactScore ?? 0}</Badge>
+          </Text>
+        </Inline>
+      </Inline>
+
+      {notice && (
+        <SectionMessage appearance={notice.appearance} title={notice.title}>
+          <Text>{notice.text}</Text>
+        </SectionMessage>
+      )}
+
+      {gate.violations?.length > 0 ? (
+        <SectionMessage appearance="warning" title={`${gate.violations.length} FinTech Control Finding(s)`}>
+          <Stack space="space.050">
+            {gate.violations.map((v) => (
+              <Text key={v.policyId}>
+                • [{v.framework}] {v.policyId}: {v.reason}
+              </Text>
+            ))}
+          </Stack>
+        </SectionMessage>
+      ) : (
+        <SectionMessage appearance="success" title="All FinTech Controls Cleared">
+          <Text>Confidence Score: {gate.confidenceScore ?? 100}/100</Text>
+        </SectionMessage>
+      )}
+
+      <Inline space="space.100">
+        <Button appearance="primary" isDisabled={busy} onClick={() => handleAction('acquireIssueLock')}>
+          Lock Context
+        </Button>
+        <Button
+          appearance="subtle"
+          isDisabled={busy}
+          onClick={() =>
+            handleAction('approveIssueQuorum', {
+              authorId: data?.authorId,
+              expectedEtag: quorum?.etag || null
+            })
+          }
+        >
+          4-Eyes Approve
+        </Button>
+        <Button appearance="subtle" isDisabled={busy} onClick={() => loadPanel(issueKey)}>
+          Refresh
+        </Button>
+      </Inline>
+
+      <Text>
+        Active Locks: <Badge>{locks.length}</Badge> | Provenance Entries: <Badge>{ledger.length}</Badge>
+        {quorum ? ` | Quorum: ${quorum.decision}` : ''}
+      </Text>
+      {ledger[0] && (
+        <Text>
+          Latest Entry Hash: <Code>{`${ledger[0].entryHash.slice(0, 18)}...`}</Code>
+        </Text>
+      )}
+    </Stack>
   );
 };
 
