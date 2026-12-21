@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Node / Atlassian Forge
+node_modules/
+.idea/
+/.forge/
+static/*/node_modules/
+static/*/dist/
