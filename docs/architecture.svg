@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 608" role="img" aria-labelledby="architecture-title architecture-desc" font-family="Segoe UI, Arial, sans-serif" fill="#272622">
+  <title id="architecture-title">VeriGate on Forge</title>
+  <desc id="architecture-desc">Jira and agent submissions meet policy revisions and stored reviews in a shared readiness engine.</desc>
+  <rect width="1120" height="608" fill="#faf8f2"/>
+  <text x="32" y="40" font-size="15" font-weight="600" letter-spacing="2">FIG. 02   /   ATLASSIAN FORGE   /   ARCHITECTURE</text>
+  <text x="1088" y="40" font-size="16" text-anchor="end" fill="#625e56">VeriGate</text>
+  <path d="M32 56H1088" stroke="#c9c4b9"/>
+  <text x="32" y="112" font-size="42" font-family="Georgia,serif">What goes into a payment decision?</text>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#625e56"/></marker></defs>
+  <path d="M320 196H414" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M320 352H414" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M320 508H414" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M704 352H798" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M560 240V302" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M560 464V402" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M944 464V402" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M704 508H794" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M944 240V298" fill="none" stroke="#625e56" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <g text-anchor="middle">
+    <rect x="32" y="152" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="176" y="188" font-size="21" font-weight="600" fill="#272622">Teamwork Graph</text>
+    <text x="176" y="216" font-size="16" fill="#625e56">Assigned Jira work</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="416" y="152" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="560" y="188" font-size="21" font-weight="600" fill="#272622">Rovo and MCP</text>
+    <text x="560" y="216" font-size="16" fill="#625e56">Agent submissions</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="800" y="152" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="944" y="188" font-size="21" font-weight="600" fill="#272622">Forge SQL</text>
+    <text x="944" y="216" font-size="16" fill="#625e56">Decisions and review history</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="32" y="308" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="176" y="344" font-size="21" font-weight="600" fill="#272622">Jira workbench</text>
+    <text x="176" y="372" font-size="16" fill="#625e56">Source and requirements</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="416" y="308" width="288" height="88" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1.5"/>
+    <text x="560" y="344" font-size="21" font-weight="600" fill="#b34118">Readiness engine</text>
+    <text x="560" y="372" font-size="16" fill="#625e56">Code, context and review</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="800" y="308" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="944" y="344" font-size="21" font-weight="600" fill="#272622">Jira issue panel</text>
+    <text x="944" y="372" font-size="16" fill="#625e56">Decision and peer review</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="32" y="464" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="176" y="500" font-size="21" font-weight="600" fill="#272622">Confluence</text>
+    <text x="176" y="528" font-size="16" fill="#625e56">Linked policy revision</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="416" y="464" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="560" y="500" font-size="21" font-weight="600" fill="#272622">Forge event worker</text>
+    <text x="560" y="528" font-size="16" fill="#625e56">Flag outdated evidence</text>
+  </g>
+  <g text-anchor="middle">
+    <rect x="800" y="464" width="288" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1.5"/>
+    <text x="944" y="500" font-size="21" font-weight="600" fill="#272622">Forge Realtime</text>
+    <text x="944" y="528" font-size="16" fill="#625e56">Refresh issue views</text>
+  </g>
+  <text x="32" y="588" font-size="18" fill="#625e56">The issue panel reads the latest evidence when a policy change triggers a refresh.</text>
+</svg>

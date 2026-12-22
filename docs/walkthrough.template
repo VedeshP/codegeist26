@@ -6,23 +6,26 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>VeriGate · PAY-102 decision explorer</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#10294a;font:16px/1.5 "Segoe UI",Arial,sans-serif}
-main{max-width:1180px;margin:auto;padding:26px 4vw 46px}header,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header,nav{justify-content:space-between}header{margin-bottom:16px}strong{font-size:23px;letter-spacing:-.6px}
-small,p,li{color:#405a78}small{font-size:14px}h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:8px 0 14px}
-svg{width:100%;display:block}.step{cursor:pointer;outline:none}.step:is(:hover,:focus-visible) .tile{stroke:#4085ff;stroke-width:4}
-.step[aria-pressed=true] .tile{stroke:#0756cf;stroke-width:5;fill:#f8fbff}
-button{border:1px solid #c8d8e7;border-radius:8px;padding:9px 16px;background:#fff;font:inherit;color:#10294a;cursor:pointer}
-button:hover{background:#edf5ff}button:disabled{opacity:.4;cursor:default}#next{background:#0756cf;color:white}
-nav{padding:16px 0;border-bottom:1px solid #dae3ef}.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:38px;padding:20px 0}
-#badge{font-weight:700;color:#0756cf}ul{padding-left:19px;margin:0}li{margin:6px 0}dt{font-size:14px;color:#405a78}dd{margin:3px 0 12px;overflow-wrap:anywhere;font:14px/1.45 Consolas,monospace}
-dl{margin:0;padding:16px 18px;background:#f4f8fd;border-radius:12px}summary{cursor:pointer;font-weight:600}pre{background:#10294a;color:#deecff;overflow:auto;padding:18px;border-radius:12px;font-size:14px}
-#mobile{display:none}@media(max-width:720px){.detail{grid-template-columns:1fr;gap:12px}svg{display:none}#mobile{display:grid;gap:6px}#mobile button{text-align:left}button[aria-pressed=true]{background:#e4eeff;border-color:#0756cf}header{gap:3px}}
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#272622;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:1260px;margin:auto;padding:26px 4vw 46px}header,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav{justify-content:space-between}header{margin-bottom:16px}strong{font:30px Georgia,serif}
+small,p,li{color:#625e56}small{font-size:14px}h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:8px 0 14px}
+.figure{overflow-x:auto}svg{min-width:1120px;width:100%;display:block}.step{cursor:pointer;outline:none}.step:is(:hover,:focus-visible) .tile{stroke:#b34118;stroke-width:4}
+.step[aria-pressed=true] .tile{stroke:#a33a15;stroke-width:5;fill:#fce6d7}
+button{border:1px solid #c9c4b9;border-radius:8px;padding:9px 16px;background:#faf8f2;font:inherit;color:#272622;cursor:pointer}
+button:hover{background:#fce6d7}button:disabled{opacity:.4;cursor:default}#next{background:#a33a15;color:white}
+nav{padding:16px 0;border-bottom:1px solid #c9c4b9}.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:38px;padding:20px 0}
+#badge{font-weight:700;color:#a33a15}ul{padding-left:19px;margin:0}li{margin:6px 0}dt{font-size:14px;color:#625e56}dd{margin:3px 0 12px;overflow-wrap:anywhere;font:14px/1.45 Consolas,monospace}
+dl{margin:0;padding:16px 18px;background:#eeebe4;border-radius:12px}summary{cursor:pointer;font-weight:600}pre{background:#272622;color:#faf8f2;overflow:auto;padding:18px;border-radius:12px;font-size:14px}
+#mobile{display:none}@media(max-width:940px){.detail{grid-template-columns:1fr;gap:12px}body:has(#mobile button) .figure{display:none}#mobile{display:grid;gap:6px}#mobile button{text-align:left}button[aria-pressed=true]{background:#fce6d7;border-color:#a33a15}header{gap:3px}}
+button:focus-visible,summary:focus-visible{outline:3px solid #a33a15;outline-offset:3px}
+.step:focus-visible .tile{stroke:#272622;stroke-width:6;stroke-dasharray:6 3}
+@media print{.figure,body:has(#mobile button) .figure{display:block;overflow:visible}svg{min-width:0}#mobile,nav,details{display:none}}
 </style>
 </head>
 <body><main>
 <header><strong>VeriGate</strong><small>PAY-102 · Select a step or use the arrow keys. Reviews and policy changes are simulated.</small></header>
-<!-- diagram -->
+<div class="figure"><!-- diagram --></div>
 <div id="mobile"></div>
 <nav><span id="badge" aria-live="polite"></span><div class="controls"><button id="prev">Back</button><button id="next">Next</button></div></nav>
 <section class="detail" aria-live="polite">
@@ -36,6 +39,7 @@ dl{margin:0;padding:16px 18px;background:#f4f8fd;border-radius:12px}summary{curs
 const steps = /* snapshots */;
 const get = id => document.getElementById(id);
 let index = 0;
+document.querySelector('svg').setAttribute('role','group');
 const nodes = Array.from(document.querySelectorAll('.step'));
 nodes.forEach((node,i)=>{
   const label = (i+1)+'. '+steps[i].title+' · '+steps[i].decision;
@@ -55,6 +59,7 @@ function select(i) {
   index = i;
   const step = steps[i];
   document.querySelectorAll('[data-step]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.step===i)));
+  if (document.querySelector('.figure').scrollWidth > document.querySelector('.figure').clientWidth && nodes[i].scrollIntoView) nodes[i].scrollIntoView({block:'nearest',inline:'nearest'});
   get('badge').textContent = 'Step '+(i+1)+' of 6  /  '+step.version+'  /  '+step.decision;
   get('prev').disabled = i===0;
   get('next').textContent = ['Apply webhook fix','Simulate peer review','Update policy to v4','Recheck code','Renew review','Replay'][i];
