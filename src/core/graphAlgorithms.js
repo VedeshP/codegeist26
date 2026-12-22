@@ -181,6 +181,12 @@ export function evaluateFinTechGate({
   const violations = [];
   const passedControls = [];
 
+  for (const reason of changeManifest.holds || []) {
+    violations.push({ policyId: 'EVIDENCE', framework: 'Evidence', severity: 'HIGH', status: 'HOLD', reason });
+  }
+  if (!changeManifest.codeDigest || !changeManifest.parsed) {
+    violations.push({ policyId: 'SOURCE', framework: 'Evidence', severity: 'HIGH', status: 'HOLD', reason: 'Submit a supported JavaScript or TypeScript implementation for review.' });
+  }
   for (const discrepancy of discrepancies) {
     violations.push({
       policyId: 'AGENT-DISCREPANCY',
@@ -206,13 +212,13 @@ export function evaluateFinTechGate({
         forbidden.some((pat) => String(stmt).toLowerCase().includes(pat))
       );
 
-      if (leakingLogs.length > 0) {
+      if (lineFindings.length || leakingLogs.length > 0) {
         violations.push({
           policyId: policy.policyId,
           framework: policy.framework,
           severity: policy.severity,
           status: 'BLOCKED',
-          reason: `Detected unmasked cardholder/PII field in log statement (${leakingLogs[0]}).`
+          reason: lineFindings[0]?.message || 'Remove sensitive data from payment logs.'
         });
       } else if (touchesPaymentPath && logStatements.length === 0 && !changeManifest.maskingVerified) {
         violations.push({
@@ -254,24 +260,24 @@ export function evaluateFinTechGate({
       const keywords = cfg.requiredKeywords || ['idempotency'];
       const acMentionsIdempotency = keywords.some((kw) => fullAcText.includes(kw.toLowerCase()));
 
-      if (applies && !hasIdempotencyProof && !acMentionsIdempotency) {
+      if (applies && !hasIdempotencyProof) {
         violations.push({
           policyId: policy.policyId,
           framework: policy.framework,
           severity: policy.severity,
           status: 'HOLD',
-          reason: 'Payment/ledger change lacks idempotency key specification in Jira AC or test proof.'
+          reason: 'Show a replay check and stored result for the same idempotency key.'
         });
       } else {
         passedControls.push({
           policyId: policy.policyId,
           framework: policy.framework,
-          reason: applies ? 'Idempotency & atomicity requirement verified.' : 'Not a payment-mutation scope.'
+          reason: applies ? 'Replay guard pattern found. Atomicity requires review.' : 'Not a payment-mutation scope.'
         });
       }
     } else if (policy.ruleType === 'FOUR_EYES_REQUIRED') {
       const distinctReviewer =
-        Boolean(quorumState?.reviewerId) &&
+        Boolean(quorumState?.authorId && quorumState?.reviewerId) &&
         quorumState.reviewerId !== quorumState.authorId &&
         quorumState.decision === 'APPROVED';
 
@@ -333,7 +339,7 @@ export function evaluateFinTechGate({
         const match = scanTarget.match(re);
         if (match) {
           triggered = true;
-          detail = `Matched forbidden pattern "${match[0]}" against ${policy.policyId}.`;
+          detail = 'Remove the restricted pattern from submitted evidence.'
         }
       }
       if (!triggered && cfg.requiredRegex && sourceCode.trim().length > 0) {
@@ -510,8 +516,25 @@ export function solveBottleneckEvidence(heldItems = []) {
  * can deploy concurrently with zero shared-resource conflicts and bounded risk.
  */
 export function scheduleReleaseWaves(tickets = [], { maxWaveImpactBudget = 160 } = {}) {
-  const blocked = tickets.filter((t) => t.decision === 'BLOCKED');
-  const eligible = tickets.filter((t) => t.decision !== 'BLOCKED');
+  // Resolve prerequisites before placement. Cycles and missing work cannot be released.
+  const pending = new Map(tickets.map(t => [t.issueKey, t]));
+  const eligible = [], ready = new Set();
+  let advanced = true;
+  while (advanced) {
+    advanced = false;
+    for (const [key, t] of pending) {
+      if (t.decision !== 'PASS' || !(t.dependsOn || []).every(k => ready.has(k))) continue;
+      eligible.push(t);
+      ready.add(key);
+      pending.delete(key);
+      advanced = true;
+    }
+  }
+  const blocked = [...pending.values()].map(t => ({
+    ...t, blockReason: t.blockReason || (t.decision === 'PASS'
+      ? 'Unresolved or cyclic prerequisite: ' + t.dependsOn.filter(k => !ready.has(k)).join(', ')
+      : t.decision)
+  }));
   const eligibleMap = new Map(eligible.map((t) => [t.issueKey, t]));
 
   // Build conflict adjacency (shared services/ADRs/files)
@@ -566,7 +589,7 @@ export function scheduleReleaseWaves(tickets = [], { maxWaveImpactBudget = 160 }
   const assignedWave = new Map();
 
   for (const ticket of ordered) {
-    const minTopoWave = memoLevel.get(ticket.issueKey);
+    const minTopoWave = Math.max(0, ...(ticket.dependsOn || []).map(k => assignedWave.get(k)));
     const ticketConflicts = conflictAdj.get(ticket.issueKey);
     const ticketImpact = Number(ticket.impactScore || 20);
 
