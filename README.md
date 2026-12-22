@@ -1,87 +1,197 @@
-# VeriGate — FinTech Context, Provenance & Compliance Control Plane
+<div align="center">
 
-> **Codegeist 2026 Entry — Apps for Specialized Industries (FinTech)**  
-> **Bonus Tracks:** Best Agents (`rovo:agent` + `rovo:skill` + `action`) · Best Atlassian MCP (`rovo:mcp`) · Best Teamwork Graph (`requestTeamworkGraph` + `graph:connector`)  
-> **Trust Model:** **Runs on Atlassian** (100% Atlassian-hosted compute, Forge SQL, Forge Events, Forge Realtime — zero external egress)
+# VeriGate
 
----
+**Does yesterday’s approval still cover today’s payment policy?**
 
-## What VeriGate Solves
+Codegeist 2026 · Apps for Specialized Industries · FinTech
 
-AI coding agents (`Rovo Dev`, Cursor, Claude Code) accelerate FinTech development, but fast code generation without organizational context creates three critical failures:
+[Try PAY-102](#try-pay-102) · [Run the experiment](#run-the-experiment) · [Test on Jira](#test-on-jira) · [Explore the architecture](#inside-verigate) · [Judge guide](DEMO_SETUP_AND_JUDGE_GUIDE.md)
 
-1. **Semantic & Regulatory Violations:** Code passes local unit tests while violating **PCI-DSS 4.0** (logging PAN/CVV, unapproved crypto dependencies, missing idempotency keys), **SOC 2 CC8.1** (author self-approving changes), or **DORA/SOX** freeze windows.
-2. **Specification Drift & Missing Provenance:** Editing a Confluence Architecture Decision Record (ADR) or Compliance SOP silently invalidates active Jira work items without a tamper-evident audit trail linking *why* an AI agent coded a feature a certain way.
-3. **Concurrent Agent Collisions:** Multiple SWEs or AI agents mutate shared payment/ledger services or ADRs simultaneously without coordination.
+</div>
 
-**VeriGate** unites engineering context provenance and continuous FinTech compliance into a single real-time control plane inside Jira, Confluence, Rovo, and MCP.
+A payment webhook passes both functional tests. It also writes a customer’s card number to the application log. The tests checked that the webhook accepted the transaction. Nobody asked what it printed.
 
----
+VeriGate gives payment engineers a way to check an AI-generated change against the Jira task, the linked Confluence policy and the evidence a peer reviewed. It flags the risky line, explains the next action and remembers **which version the reviewer approved**.
 
-## Architecture & Core Algorithms
+![PAY-102 flows from a blocked webhook to peer approval, then returns to HOLD when the policy changes.](docs/pay-102.svg)
 
-```text
-  [External IDE Agents: Cursor / Rovo Dev]       [Jira / Confluence / Rovo Chat]
-                     │                                           │
-         rovo:mcp (Policy-Compiled)               UI Kit + @forge/realtime + Triggers
-                     └──────────────────┬────────────────────────┘
-                                        ▼
-                 ┌──────────────────────────────────────────────┐
-                 │           VeriGate Core Engine (Forge)       │
-                 │  1. Incremental Reverse-BFS Drift Propagation│
-                 │  2. FinTech Policy & Context Quality Solver  │
-                 │  3. Minimum-Cut Bottleneck Evidence Solver   │
-                 │  4. Conflict-Graph Release Wave Scheduler    │
-                 │  5. Fencing-Token Locks & 4-Eyes Quorum      │
-                 └──────────────────────┬───────────────────────┘
-                                        │
-        ┌───────────────────────────────┼───────────────────────────────┐
-        ▼                               ▼                               ▼
-  Forge SQL (TiDB)             Teamwork Graph                 @forge/events Queue
-  SHA-256 Hash-Chained         requestTeamworkGraph           Async Evaluation (900s)
-  Ledger + Merkle Root         + graph:connector              + @forge/realtime Push
-```
+**[Download the interactive flowchart](https://github.com/VedeshP/codegeist26/raw/refs/heads/main/docs/pay-102.html)** · [View its source](docs/pay-102.html)
 
-### Enforced FinTech Policy Pack
-| Policy ID | Framework | Severity | Enforced Control |
-| :--- | :--- | :--- | :--- |
-| `PCI-4.0-LOG` | PCI-DSS 4.0 | CRITICAL | Blocks unmasked PAN, CVV, SSN, or routing numbers in payment-path logs. |
-| `PCI-4.0-DEP` | PCI-DSS 4.0 | HIGH | Flags unapproved crypto/network packages without Security ADR exemption. |
-| `PCI-4.0-IDEM` | PCI-DSS 4.0 | CRITICAL | Requires idempotency keys & atomic handling on payment/ledger tickets. |
-| `SOC2-CC8.1-4EYES` | SOC 2 CC8.1 | CRITICAL | Enforces independent 4-eyes review (`authorId != reviewerId`) with optimistic `etag` locking + test evidence. |
-| `DORA-SOX-FREEZE` | DORA / SOX ITGC | HIGH | Holds high-impact changes during active production incidents or freeze windows. |
+Open the downloaded HTML in a browser. Select any decision or use the arrow keys to compare the code, fingerprints and findings. Everything runs offline using snapshots from the same engine as the Jira example.
 
----
+## One webhook, two policy versions
 
-## Judge Testing Guide (Zero-Config Setup)
+These are results from the [runnable PAY-102 example](src/core/walkthrough.js). Compare **Peer approval** and **Policy revision**.
 
-See [DEMO_SETUP_AND_JUDGE_GUIDE.md](./DEMO_SETUP_AND_JUDGE_GUIDE.md) for full setup instructions (Atlassian site demo, Code & Gate Workbench, Provenance Explorer, Rovo Agent, OpenCode MCP setup, and runnable `demo-fintech-payments-service`).
+| PAY-102 | Code fingerprint | Policy | Decision | What changed |
+| --- | --- | --- | --- | --- |
+| Agent submission | `e35fd055665c` | v3 | 🔴 **BLOCKED** | Line 11 logs the raw card field. The agent claimed it was masked. |
+| Corrected webhook | `cf7ea997bae8` | v3 | 🟠 **HOLD** | The developer fixed the code. A peer still needs to check the tests. |
+| Peer approval | `cf7ea997bae8` | **v3** | 🟢 **PASS** | The review covers this submission and policy v3. |
+| Policy revision | `cf7ea997bae8` | **v4** | 🟠 **HOLD** | The code is identical. The approval covers the previous policy. |
+| Recheck | `cf7ea997bae8` | v4 | 🟠 **HOLD** | The code passes the automated checks. Review is still outstanding. |
+| Renewed approval | `cf7ea997bae8` | v4 | 🟢 **PASS** | The peer confirms the evidence against v4. |
 
-1. **Install via Shareable Installation Link** into both **Jira** and **Confluence** on your test site.
-2. **Open Jira → Apps → VeriGate Control Plane:**
-   * Click **`Load FinTech Scenario & Solve`** to populate sample FinTech work items (`PAY-101`, `PAY-102`, `KYC-201`), policies, dependency edges, and immediately inspect:
-     * **Gate Decisions & Context Quality Scores**
-     * **Minimum-Cut Bottleneck Solver**
-     * **Conflict-Graph Release Wave Schedule**
-     * **SHA-256 Hash-Chained Ledger & Merkle Root Verification**
-   * *(Optional)* Click **`Seed Live Jira + Confluence Demo`** to create real Jira issues (with ADF Acceptance Criteria checkboxes) and a real Confluence PCI-DSS ADR page in your site.
-3. **Test Real-Time Concurrency & 4-Eyes Quorum:**
-   * Open the **Locks & 4-Eyes Quorum** tab → click **`Acquire Lock: Rovo Dev (PAY-101)`**, then click **`Simulate Colliding Agent (PAY-102)`** to observe fencing-token collision blocking and live `@forge/realtime` WebSocket alerts.
-   * Click **`Test Self-Approval Block (4-Eyes)`** to verify `SEPARATION_OF_DUTIES_VIOLATION`.
-4. **Test Jira Issue Panel & Confluence Byline:**
-   * Open any Jira issue → **VeriGate Gate & Provenance** panel → click **`Lock Context`**, **`4-Eyes Approve`**, or **`Post ADF Verdict`** (posts a structured ADF compliance panel comment).
-   * Open any Confluence page → click **`VeriGate Policy Impact`** byline → register as FinTech ADR and click **`Propagate Revision Drift`** to watch downstream Jira items invalidate in real time.
-5. **Test Rovo Agent & Dynamic MCP (`rovo:agent`, `rovo:skill`, `rovo:mcp`):**
-   * Open **Rovo Chat** → select **`VeriGate FinTech Auditor`** → ask:
-     * *"Audit PAY-101 against FinTech policies"*
-     * *"Find release bottlenecks and wave schedule"*
-   * Or inspect/enable **`VeriGate FinTech MCP`** under *Atlassian Administration → Connected Apps* to call `vg-discover-policies`, `vg-acquire-lock`, `vg-submit-rationale-gate`, and `vg-solve-waves-bottlenecks` from MCP clients.
+The code fingerprint covers the submitted files and package text. A separate review fingerprint includes the submitting account, issue context and policy versions. A reviewer can see why a decision changed even when the developer made no new commit.
 
----
+## Try PAY-102
 
-## Local Verification & Unit Tests
+**In Jira Cloud** open **Apps → VeriGate Control Plane → Try the example → Check the agent submission**. If the app is not installed, see [site setup](#test-on-jira). You can also [run the example locally](#run-the-experiment) without Atlassian credentials.
 
-```bash
+1. **Inspect the finding.** Look for `event.pan` on line 11 of `webhook.js`. Compare it with the agent’s masking claim.
+2. **Apply webhook fix** and **Simulate peer review**. Inspect the masked log field and the replay check. The decision moves through HOLD to PASS.
+3. **Update policy to v4**. Select steps 3 and 4 in the interactive flowchart. Compare the code fingerprints and the decisions.
+4. **Recheck the same code** and **Renew peer review**. Inspect the evidence history, then replay any step.
+
+> The example runs the actual analyzer and readiness engine against in-memory fixtures. Policy edits and reviewer identities are simulated. Replaying it creates no Jira issues, Confluence pages or live approvals.
+
+## Run the experiment
+
+Use Node.js 24 and npm. From a fresh checkout run the following commands.
+
+```sh
+git clone https://github.com/VedeshP/codegeist26.git
+cd codegeist26
+npm ci --legacy-peer-deps
 npm test
+npm --prefix demo-fintech-payments-service test
 ```
-Runs 18 deterministic unit tests covering static code & package scanning, SHA-256 hash-chain verification, Merkle roots & proofs, ADF AC extraction, incremental reverse-BFS drift propagation, FinTech policy evaluation, minimum-cut bottleneck solving, conflict-graph wave scheduling, fencing-token locks, 4-eyes quorum, and dynamic MCP policy compilation.
+
+Print the six decisions directly from the engine. To regenerate the [diagram and offline explorer](docs/build-walkthrough.mjs) after changing the fixtures, run `node docs/build-walkthrough.mjs`.
+
+```sh
+node --input-type=module -e "import { paymentWalkthrough } from './src/core/walkthrough.js'; console.table(paymentWalkthrough().map(({version,gate}) => ({issue:gate.issueKey, policy:version, code:gate.codeDigest.slice(0,12), decision:gate.decision})))"
+```
+
+**Expected sequence** · BLOCKED → HOLD → PASS → HOLD → HOLD → PASS
+
+<details>
+<summary><strong>Reproduce the passing-test paradox with the payment service</strong></summary>
+
+The repository starts with the fixed implementation. Run these commands in a disposable checkout. The two state-switching scripts overwrite the sample webhook and its package manifest.
+
+```sh
+cd demo-fintech-payments-service
+npm run reset:buggy
+npm test
+npm run apply:fix
+npm test
+cd ..
+```
+
+Both versions pass the two functional tests. The webhook test checks acceptance, transaction ID and the presence of a signature. The risky version also logs the synthetic card number. Compare the [functional assertions](demo-fintech-payments-service/test/payments.test.js) with the [scanner tests](tests/codeAnalyzer.test.js).
+
+</details>
+
+<details>
+<summary><strong>Try a change outside the scripted example</strong></summary>
+
+Paste this synthetic handler into **Verify change** on an editable payment issue. The raw field spans multiple lines.
+
+```js
+export function receive(event) {
+  console.info(
+    event.pan
+  )
+  return { accepted: true }
+}
+```
+
+Expect a sensitive-log finding on line 3. Remove the logging call and resubmit on the same issue. The finding should disappear, while replay protection and independent review remain outstanding. See [regression cases](tests/readiness.test.js) for missing evidence, stale reviews, linked incidents and dependency cycles.
+
+</details>
+
+## Test on Jira
+
+Use a dedicated test site and synthetic data. A site administrator needs the production installation link from the submission owner. Jira is required. Confluence enables the live policy-change workflow. Rovo and an MCP client are optional.
+
+| Participant | Action | What to verify |
+| --- | --- | --- |
+| Site administrator | Install the app on Jira and connect Confluence on the same site if available. | **VeriGate Control Plane** appears in Jira Apps. |
+| Engineer | Create a Jira task with the `payments` label and acceptance criteria. Use its actual key throughout. | The issue has a **VeriGate Gate & Provenance** panel. |
+| Policy owner with Jira edit access | Open **VeriGate Policy Impact** on the Confluence page, enter the key and select **Link policy to issue**. | The issue panel lists the linked document version. |
+| Engineer | In **Verify change**, submit the [fixed webhook](demo-fintech-payments-service/src/webhook.js) and [package manifest](demo-fintech-payments-service/package.json). | Check the returned digest in Jira. With the default policies and no other blockers, expect HOLD. |
+| Different Jira editor | Inspect the code and test results, then select **Confirm tests and approve**. | Expect PASS for that reviewed version. |
+| Policy owner | Publish a revision to the linked page. Allow the queued event to finish and refresh. | Expect HOLD. Resubmit the same code and renew the review. |
+
+One account is enough for the guided example. Live approval requires a different editor from the submitter. Jira administrators can inspect the portfolio and evidence history. The [setup guide](DEMO_SETUP_AND_JUDGE_GUIDE.md) covers authorization and optional OpenCode configuration.
+
+## Inside VeriGate
+
+The Forge app uses a shared decision engine across Jira and agent submissions. Confluence events update the context that engine evaluates.
+
+```mermaid
+flowchart LR
+  Jira["Jira issue and workbench"] -->|Requirements and code| Engine["Readiness engine"]
+  Agent["Rovo or MCP client"] -->|Submit evidence| Engine
+  Graph["Teamwork Graph"] -->|Assigned work| Agent
+  Docs["Confluence policy"] -->|Page revision| Queue["Forge event queue"]
+  Queue -->|Mark affected issues stale| SQL[("Forge SQL")]
+  SQL -->|Policy versions and reviews| Engine
+  Engine -->|Record decision| SQL
+  Engine -->|Explain findings| Panel["Jira issue panel"]
+  Panel -->|Independent review| SQL
+  Queue -->|Signal a refresh| UI["Forge Realtime"]
+  UI -->|Reload decision| Panel
+```
+
+### What the decision means
+
+| Decision | Trigger | Next action |
+| --- | --- | --- |
+| 🔴 **BLOCKED** | A blocking rule fired, such as a raw card field in a log or a dependency on the configured blocklist. | Fix the finding and resubmit. |
+| 🟠 **HOLD** | Evidence is incomplete, context changed or a peer has yet to review the current version. | Supply missing evidence or request review. |
+| 🟢 **PASS** | The configured checks and current peer review are satisfied. | Use the evidence in the team’s release process. |
+
+A blocking finding takes precedence over a hold. The release planner also defers passing work if a prerequisite is missing, held, blocked or part of a cycle.
+
+### Five payment engineering checks
+
+| Check | Evidence examined | Important boundary |
+| --- | --- | --- |
+| Sensitive logging | JavaScript and TypeScript syntax trees, direct logger arguments and known masking calls | The scanner cannot trace every alias or verify a masking helper’s implementation. |
+| Dependencies | Declared packages and recognized imports | The configured blocklist is a team policy. It does not assess every dependency. |
+| Replay handling | A matching store check and write using an idempotency key | The pattern alone cannot establish durable, atomic settlement. |
+| Independent review | Authenticated submitter, different reviewer, current evidence fingerprint and test confirmation | A human confirms the tests. Forge never executes submitted code. |
+| Release restrictions | Linked open incidents and configured freeze context when available | Coverage depends on the relationships and metadata tracked by the app. |
+
+The [default policy pack](src/db/fintechPolicies.js) uses internal rule IDs with regulatory references. VeriGate supports engineering review. A PASS does not certify compliance, authorize a payment or automatically merge a change.
+
+### Agent and platform integrations
+
+| Capability | What to try | Implementation |
+| --- | --- | --- |
+| **Rovo agent and skill** | Ask the VeriGate FinTech Auditor “Why is my payment issue on hold, and what does the reviewer need?” Include the real issue key. | [Agent skill](skills/verigate-audit/SKILL.md) · [Actions](src/rovo/actions.js) |
+| **Atlassian MCP** | Discover policies before editing, reserve a resource and submit sanitized source from a coding client. Compare the returned decision with Jira. | [Tool definitions](manifest.yml) · [OpenCode setup](DEMO_SETUP_AND_JUDGE_GUIDE.md) |
+| **Teamwork Graph** | Inspect the user’s assigned work and its overlap with linked Jira issues during policy discovery. | [Context retrieval](src/services/teamworkGraphService.js) |
+| **Confluence and Forge events** | Publish a revision to a linked policy and trace which issues require a fresh review. | [Triggers](src/triggers/productEvents.js) · [Worker](src/workers/governanceWorker.js) |
+
+<details>
+<summary><strong>Four tools available to agents</strong></summary>
+
+| Tool | Purpose |
+| --- | --- |
+| `vg-discover-policies` | Read the current decision, acceptance criteria, active checks and available work context. |
+| `vg-acquire-lock` | Request an advisory editing reservation. |
+| `vg-submit-rationale-gate` | Submit code and claims, then inspect findings and the recorded evidence hash. |
+| `vg-solve-waves-bottlenecks` | Rank shared blockers and propose release waves. Jira administration is required. |
+
+Agents cannot grant the independent approval. Reviewers confirm evidence in Jira. Teamwork Graph enriches discovery. Graph publication is disabled.
+
+</details>
+
+## Evidence, permissions and limits
+
+- **Review freshness.** The [readiness engine](src/core/readiness.js) compares the current evidence fingerprint with the reviewed version. A linked document revision prompts re-evaluation. Policy owners still define executable rules.
+- **History.** [Forge SQL records](src/db/ledgerRepository.js) link each entry to the preceding hash. The evidence explorer can verify the chain and inspect Merkle inclusion proofs. The history has no independent external anchor.
+- **Data handling.** New verification records omit raw source and log snippets. They retain derived findings, digests, file paths and account metadata. Site-wide administrator views may include restricted-project metadata. Review the [privacy notes](PRIVACY.md) before connecting a site or external coding client.
+- **Release planning.** [Graph algorithms](src/core/graphAlgorithms.js) rank shared blockers and schedule eligible work around dependencies and resource conflicts. These recommendations are advisory.
+
+## Developer verification
+
+The [Forge manifest](manifest.yml) declares the Jira and Confluence modules, Rovo tools, SQL storage, event consumers and runtime. The checked-in app ID belongs to this project. Contributors need access to that Forge app to deploy it. For an independent installation, register a separate app in a private checkout and update the MCP endpoint accordingly.
+
+The local suite covers parsing, evidence freshness, review separation, concurrency logic, provenance and scheduling. Cloud installation, permission checks, realtime delivery and external clients require a Forge environment. See the [judge guide](DEMO_SETUP_AND_JUDGE_GUIDE.md) for the end-to-end checks.
+
+[Codegeist 2026 rules](https://codegeist2026.devpost.com/rules) · [Submission overview](SUBMISSION.md) · [MIT license](LICENSE)

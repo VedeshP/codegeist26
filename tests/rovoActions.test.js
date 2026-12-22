@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDynamicPolicyContext } from '../src/rovo/actions.js';
+import { buildDynamicPolicyContext } from '../src/core/policyContext.js';
 import { DEFAULT_FINTECH_POLICIES } from '../src/db/fintechPolicies.js';
 
 test('buildDynamicPolicyContext compiles live FinTech policies, active locks, and TWG links', () => {

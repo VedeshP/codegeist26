@@ -39,6 +39,7 @@ export async function fetchTeamworkContext({ issueKey = null, accountId = null, 
         }
       `;
       const twgRes = await client.requestTeamworkGraph(query, { userId: userAri });
+      if (!twgRes.ok) result.errors.push('Teamwork Graph unavailable. Jira context only.');
       if (twgRes.ok) {
         const json = await twgRes.json();
         const edges = json?.data?.atlassianUserAssignedJiraWorkItems?.edges || [];

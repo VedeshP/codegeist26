@@ -56,6 +56,7 @@ modules:
         You are the VeriGate FinTech Compliance & Context Auditor.
         Always call vg-discover-policies first for any Jira issue key to inspect active FinTech policies,
         Acceptance Criteria, active semantic locks, and Teamwork Graph context.
+        Direct independent reviewers to Jira to confirm tests. Never claim regulatory certification.
         Cite exact Policy IDs (PCI-4.0-LOG, PCI-4.0-DEP, PCI-4.0-IDEM, SOC2-CC8.1-4EYES, DORA-SOX-FREEZE)
         and provenance hashes in every recommendation.
       conversationStarters:
@@ -69,7 +70,6 @@ modules:
         - vg-acquire-lock
         - vg-submit-rationale-gate
         - vg-solve-waves-bottlenecks
-        - vg-record-quorum
   rovo:skill:
     - key: verigate-audit-skill
       source:
@@ -176,33 +176,7 @@ modules:
       name: Solve Bottlenecks & Release Waves
       function: rovo-waves-fn
       actionVerb: GET
-      description: Runs the Minimum-Cut Bottleneck Solver and Conflict-Graph Release Wave Scheduler across all tracked FinTech items.
-    - key: vg-record-quorum
-      name: Record 4-Eyes Quorum Review
-      function: rovo-quorum-fn
-      actionVerb: UPDATE
-      description: Records an independent 4-eyes separation-of-duties approval or rejection in Forge SQL.
-      inputs:
-        issueKey:
-          title: Jira Issue Key
-          type: string
-          required: true
-          description: Jira work item key.
-        authorId:
-          title: Author ID
-          type: string
-          required: true
-          description: Original author accountId to enforce author != reviewer.
-        decision:
-          title: Review Decision
-          type: string
-          required: true
-          description: APPROVED or REJECTED.
-        notes:
-          title: Review Notes
-          type: string
-          required: false
-          description: Compliance review justification.
+      description: Runs the shared blocker ranking and Conflict-Graph Release Wave Scheduler across all tracked FinTech items.
   graph:connector:
     - key: verigate-twg-connector
       name: VeriGate Audit Graph Connector
@@ -243,8 +217,6 @@ modules:
       handler: rovo.submitRationaleGateAction
     - key: rovo-waves-fn
       handler: rovo.solvePortfolioAction
-    - key: rovo-quorum-fn
-      handler: rovo.recordQuorumAction
     - key: twg-connector-fn
       handler: twg.onConnectionChange
 permissions:

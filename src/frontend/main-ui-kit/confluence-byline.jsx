@@ -10,7 +10,7 @@ import ForgeReconciler, {
   SectionMessage,
   Spinner,
   Stack,
-  Text,
+  Text, Textfield,
   xcss
 } from '@forge/react';
 import { invoke, realtime, view } from '@forge/bridge';
@@ -27,6 +27,7 @@ const bylineCardStyle = xcss({
 const LIVE_CHANNEL = 'verigate-live-events';
 
 const App = () => {
+  const [issueKey, setIssueKey] = useState('');
   const [pageId, setPageId] = useState(null);
   const [state, setState] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -66,7 +67,7 @@ const App = () => {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await invoke(fnName, { pageId });
+      const res = await invoke(fnName, { pageId, issueKey });
       setState(res);
       if (res.drift) {
         setNotice({
@@ -108,7 +109,7 @@ const App = () => {
             </Inline>
 
             <Text>
-              Page Node: <Code>{state?.pageNodeKey}</Code> | Governed Jira Items:{' '}
+              Page Node: <Code>{state?.pageNodeKey}</Code> | Visible linked issues:{' '}
               <Badge appearance="important">{impacted.length}</Badge>
             </Text>
           </Stack>
@@ -133,12 +134,13 @@ const App = () => {
         )}
 
         <Inline space="space.100" shouldWrap>
-          {!state?.tracked ? (
+          <Textfield placeholder="Jira key to link" value={issueKey} onChange={e => setIssueKey(e.target.value)} />
+          {issueKey.trim() ? (
             <Button appearance="primary" isDisabled={busy} onClick={() => runAction('registerConfluenceAdr')}>
-              Register as FinTech ADR/Policy
+              Link policy to issue
             </Button>
           ) : (
-            <Button appearance="warning" isDisabled={busy} onClick={() => runAction('propagateConfluenceDrift')}>
+            <Button appearance="warning" isDisabled={busy || !state?.tracked || !state?.admin} onClick={() => runAction('propagateConfluenceDrift')}>
               Propagate Revision Drift
             </Button>
           )}

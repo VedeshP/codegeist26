@@ -1,8 +1,10 @@
+import { sql } from '@forge/sql';
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { extractAcceptanceCriteria } from '../core/adf.js';
 import { sha256Hex } from '../core/provenance.js';
 import {
+  loadGraphSnapshot,
   analyzePortfolioGovernance,
   propagateUpstreamMutation,
   upsertArtifactNode,
@@ -21,7 +23,7 @@ resolver.define('processGovernanceEvent', async ({ payload }) => {
     const issueRes = await api
       .asApp()
       .requestJira(
-        route`/rest/api/3/issue/${job.issueKey}?fields=summary,description,labels,creator,reporter,issuelinks,issuetype`
+        route`/rest/api/3/issue/${job.issueKey}?fields=summary,description,labels,creator,reporter,issuelinks,issuetype,status,priority`
       );
 
     if (!issueRes.ok) {
@@ -35,32 +37,46 @@ resolver.define('processGovernanceEvent', async ({ payload }) => {
     const authorId = fields.reporter?.accountId || fields.creator?.accountId || 'jira-author';
     const isIncident = /incident/i.test(fields.issuetype?.name || '');
 
+    const previous = (await loadGraphSnapshot()).nodes.find(n => n.nodeKey === job.issueKey);
     await upsertArtifactNode({
       nodeKey: job.issueKey,
       nodeType: isIncident ? 'JSM_INCIDENT' : 'JIRA_ISSUE',
       title: fields.summary || job.issueKey,
       versionTag: parsedAc.acHash.slice(0, 10),
       contentHash: parsedAc.acHash,
-      complianceStatus: isIncident ? 'OPEN' : 'PENDING',
+      complianceStatus: isIncident ? (fields.status?.statusCategory?.key === 'done' ? 'RESOLVED' : 'OPEN') : previous?.complianceStatus || 'PENDING',
       metadata: {
+        ...previous?.metadata,
+        priority: fields.priority?.name || null,
         labels: fields.labels || [],
         authorId,
         acClauses: parsedAc.clauses
       }
     });
 
+    const trackedDependencies = new Set();
     for (const link of fields.issuelinks || []) {
-      const targetKey = link.outwardIssue?.key || link.inwardIssue?.key;
+      const relation = link.inwardIssue ? link.type?.inward : link.type?.outward;
+      if (!/^(is blocked by|depends on)$/i.test(relation || '')) continue;
+      const targetKey = link.inwardIssue?.key || link.outwardIssue?.key;
       if (targetKey) {
+        trackedDependencies.add(targetKey);
         await upsertDependencyEdge({
           sourceKey: job.issueKey,
           targetKey,
-          edgeType: 'BLOCKS',
+          edgeType: 'DEPENDS_ON',
           weight: 20
         });
       }
     }
 
+    // Reconcile removed Jira links without touching manually registered policies.
+    const snapshot = await loadGraphSnapshot();
+    for (const edge of snapshot.edges) {
+      if (edge.sourceKey !== job.issueKey || !['DEPENDS_ON', 'BLOCKS'].includes(edge.edgeType)) continue;
+      if (edge.edgeType === 'DEPENDS_ON' && trackedDependencies.has(edge.targetKey)) continue;
+      await sql.prepare('DELETE FROM dependency_edges WHERE edge_id = ?').bindParams(edge.edgeId).execute();
+    }
     await appendProvenanceEntry({
       issueKey: job.issueKey,
       actorId: authorId,
@@ -90,7 +106,10 @@ resolver.define('processGovernanceEvent', async ({ payload }) => {
 
     const page = await pageRes.json();
     const pageNodeKey = `CONF-${job.pageId}`;
+    const tracked = (await loadGraphSnapshot()).nodes.find(n => n.nodeKey === pageNodeKey);
+    if (!tracked) return;
     const versionNum = page.version?.number || 1;
+    if (tracked.versionTag === "v" + versionNum) return;
     const bodyHash = sha256Hex(page.body?.atlas_doc_format?.value || page.title || job.pageId);
 
     await upsertArtifactNode({

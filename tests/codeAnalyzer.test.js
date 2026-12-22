@@ -9,6 +9,8 @@ export function maskPan(pan = '') { return '****'; }
 export async function processSettlement(request, store = processedKeys) {
   const idempotencyKey = request?.headers?.['idempotency-key'] || request?.idempotencyKey;
   if (!idempotencyKey) throw new Error('Missing idempotency');
+  if (store.has(idempotencyKey)) return store.get(idempotencyKey);
+  store.set(idempotencyKey, true);
   const maskedCard = maskPan(request.cardNumber);
   console.info('Settlement authorized', { idempotencyKey, maskedCard });
   return { status: 'SETTLED' };
@@ -74,7 +76,7 @@ test('analyzeCodeSubmission catches unmasked PII logs and overrides false maskin
   assert.ok(ids.has('PCI-4.0-IDEM'));
 });
 
-test('analyzeCodeSubmission verifies compliant settle.js passes all FinTech controls', () => {
+test('analyzeCodeSubmission holds corrected code until test evidence is reviewed', () => {
   const analysis = analyzeCodeSubmission({
     codeSnippet: settleSource,
     packageJsonText: JSON.stringify({ dependencies: { zod: '^3.23.8' } }),
@@ -104,9 +106,9 @@ test('analyzeCodeSubmission verifies compliant settle.js passes all FinTech cont
     changeManifest: analysis.derivedManifest
   });
 
-  assert.equal(gate.decision, 'PASS');
-  assert.equal(gate.violations.length, 0);
-  assert.equal(gate.cqsBreakdown.completeness, 40);
+  assert.equal(gate.decision, 'HOLD');
+  assert.equal(gate.violations.length, 1);
+  assert.equal(gate.cqsBreakdown.completeness, 25);
   assert.equal(gate.cqsBreakdown.connectedness, 35);
   assert.equal(gate.cqsBreakdown.freshness, 25);
 });

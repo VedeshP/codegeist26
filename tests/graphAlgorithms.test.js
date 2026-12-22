@@ -93,7 +93,7 @@ test('Algorithm 2: evaluateFinTechGate catches PCI/SOC2/DORA violations and pass
     openIncidents: [],
     quorumState: { authorId: 'dev-1', reviewerId: 'sec-lead-2', decision: 'APPROVED' },
     changeManifest: {
-      modifiedFiles: ['/payments/settle.ts'],
+      parsed: true, codeDigest: 'fixture', modifiedFiles: ['/payments/settle.ts'],
       addedPackages: ['zod'],
       maskingVerified: true,
       hasIdempotencyProof: true,
@@ -134,7 +134,7 @@ test('Algorithm 3: solveBottleneckEvidence prioritizes single blocker unblocking
 test('Algorithm 4: scheduleReleaseWaves enforces topological precedence and zero same-wave resource conflicts', () => {
   const schedule = scheduleReleaseWaves([
     { issueKey: 'PAY-101', decision: 'PASS', impactScore: 40, sharedResources: ['SVC-PAY'], dependsOn: [] },
-    { issueKey: 'PAY-102', decision: 'HOLD', impactScore: 35, sharedResources: ['SVC-PAY'], dependsOn: ['PAY-101'] },
+    { issueKey: 'PAY-102', decision: 'PASS', impactScore: 35, sharedResources: ['SVC-PAY'], dependsOn: ['PAY-101'] },
     { issueKey: 'KYC-201', decision: 'PASS', impactScore: 30, sharedResources: ['SVC-KYC'], dependsOn: [] },
     { issueKey: 'PAY-999', decision: 'BLOCKED', impactScore: 90, sharedResources: ['SVC-PAY'], blockReason: 'Open SEV-1' }
   ]);

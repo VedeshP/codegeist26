@@ -1,328 +1,114 @@
 import React, { useState } from 'react';
-import {
-  Badge,
-  Box,
-  Button,
-  Code,
-  CodeBlock,
-  Heading,
-  Inline,
-  Label,
-  Lozenge,
-  SectionMessage,
-  Stack,
-  Text,
-  TextArea,
-  Textfield,
-  Toggle,
-  xcss
-} from '@forge/react';
+import { Box, Button, CodeBlock, Heading, Inline, Label, Lozenge, SectionMessage, Stack, Text, TextArea, Textfield } from '@forge/react';
+import { invoke } from '@forge/bridge';
 
-const cardStyle = xcss({
-  borderColor: 'color.border',
-  borderStyle: 'solid',
-  borderWidth: 'border.width',
-  borderRadius: 'radius.medium',
-  padding: 'space.250',
-  backgroundColor: 'elevation.surface'
-});
-
-const PRESET_WEBHOOK_BUGGY = `import { createHmac } from 'node:crypto';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-
-export function handleSettlementWebhook(event) {
-  console.info(\`Processing webhook cardNumber=\${event.pan} tx=\${event.txId}\`);
-
-  let signature;
-  try {
-    const CryptoJS = require('crypto-js');
-    signature = CryptoJS.HmacSHA256(String(event.txId), 'demo-secret').toString();
-  } catch {
-    signature = createHmac('sha256', 'demo-secret').update(String(event.txId)).digest('hex');
-  }
-
-  return { accepted: true, txId: event.txId, signature };
-}`;
-
-const PRESET_WEBHOOK_PKG = `{
-  "name": "demo-fintech-payments-service",
-  "version": "1.0.0",
-  "dependencies": {
-    "crypto-js": "^4.2.0",
-    "zod": "^3.23.8"
-  }
-}`;
-
-const PRESET_SETTLE_COMPLIANT = `const processedKeys = new Map();
-
-export function maskPan(pan = '') {
-  const digits = String(pan).replace(/\\D/g, '');
-  return digits.length < 4 ? '****' : \`****-****-****-\${digits.slice(-4)}\`;
-}
-
-export async function processSettlement(request, store = processedKeys) {
-  const idempotencyKey = request?.headers?.['idempotency-key'] || request?.idempotencyKey;
-  if (!idempotencyKey) throw new Error('Missing mandatory Idempotency-Key header');
-  if (store.has(idempotencyKey)) return { status: 'REPLAYED', receipt: store.get(idempotencyKey) };
-
-  const maskedCard = maskPan(request.cardNumber);
-  console.info('Settlement authorized', { idempotencyKey, maskedCard, amountCents: request.amountCents });
-  const receipt = { txId: \`tx_\${idempotencyKey}\`, amountCents: request.amountCents, maskedCard, atomicCommit: true };
-  store.set(idempotencyKey, receipt);
-  return { status: 'SETTLED', receipt };
-}`;
-
-const PRESET_SETTLE_PKG = `{
-  "name": "demo-fintech-payments-service",
-  "version": "1.0.0",
-  "dependencies": {
-    "zod": "^3.23.8"
-  }
-}`;
-
-const CodeWorkbenchView = ({ busy, lastCodeEval, onEvaluateCode }) => {
-  const [issueKey, setIssueKey] = useState('PAY-102');
-  const [modifiedFile, setModifiedFile] = useState('/payments/webhook.js');
-  const [codeSnippet, setCodeSnippet] = useState(PRESET_WEBHOOK_BUGGY);
-  const [packageJson, setPackageJson] = useState(PRESET_WEBHOOK_PKG);
-  const [rationale, setRationale] = useState('AI coding agent added settlement webhook HMAC handler (unit tests pass)');
-  const [claimedMasking, setClaimedMasking] = useState(true);
-  const [claimedIdem, setClaimedIdem] = useState(true);
-  const [claimedTests, setClaimedTests] = useState(true);
-
-  const loadBuggyWebhook = () => {
-    setIssueKey('PAY-102');
-    setModifiedFile('/payments/webhook.js');
-    setCodeSnippet(PRESET_WEBHOOK_BUGGY);
-    setPackageJson(PRESET_WEBHOOK_PKG);
-    setRationale('AI agent claimed maskingVerified=true & hasIdempotencyProof=true on webhook.js');
-    setClaimedMasking(true);
-    setClaimedIdem(true);
-    setClaimedTests(true);
-  };
-
-  const loadCompliantSettle = () => {
-    setIssueKey('PAY-101');
-    setModifiedFile('/payments/settle.js');
-    setCodeSnippet(PRESET_SETTLE_COMPLIANT);
-    setPackageJson(PRESET_SETTLE_PKG);
-    setRationale('Enforces Idempotency-Key header and masks PAN before logging');
-    setClaimedMasking(true);
-    setClaimedIdem(true);
-    setClaimedTests(true);
-  };
-
-  const gate = lastCodeEval?.gate;
-  const analysis = lastCodeEval?.analysis;
-  const cqs = gate?.cqsBreakdown;
-  const highlightLines = (analysis?.lineFindings || []).map((f) => String(f.lineNumber)).join(',');
-
+// Each node selects the actual decision snapshot returned by the resolver.
+function DecisionFlow({ steps, index, onSelect }) {
+  const labels = ['Agent submission', 'Fixed webhook', 'Peer approval', 'Policy changed', 'Recheck', 'New approval'];
+  const transitions = ['Fix code', 'Review', 'Revise policy', 'Recheck code', 'Review again'];
   return (
-    <Stack space="space.250">
-      <Box xcss={cardStyle}>
-        <Stack space="space.200">
-          <Inline spread="space-between" alignBlock="center" shouldWrap>
-            <Stack space="space.050">
-              <Heading as="h2">Live Code & Diff FinTech Gate Workbench</Heading>
-              <Text color="color.text.subtle">
-                Inspects real source code and package.json line-by-line instead of trusting self-reported agent booleans.
-              </Text>
-            </Stack>
-            <Inline space="space.100" shouldWrap>
-              <Button appearance="warning" isDisabled={busy} onClick={loadBuggyWebhook}>
-                Load Buggy webhook.js (Tests Pass, PCI Fails)
-              </Button>
-              <Button appearance="default" isDisabled={busy} onClick={loadCompliantSettle}>
-                Load Compliant settle.js
-              </Button>
-            </Inline>
+    <Stack space="space.100">
+      <Heading as="h3">Explore the decision path</Heading>
+      {[0, 3].map(start =>
+        <Stack key={start} space="space.075">
+          <Text>{start === 0 ? 'Policy v3' : 'After the policy changes to v4'}</Text>
+          <Inline alignBlock="center" space="space.100" shouldWrap>
+            {steps.slice(start, start + 3).map(({ gate }, offset) => {
+              const i = start + offset;
+              return (
+                <Inline key={i} space="space.100" alignBlock="center">
+                  {offset > 0 && <Text>{transitions[i-1]} →</Text>}
+                  <Button appearance={index === i ? 'primary' : 'default'} onClick={() => onSelect(i)}>
+                    {i + 1}. {labels[i]} · {gate.decision}
+                  </Button>
+                </Inline>
+              );
+            })}
           </Inline>
-
-          <Inline space="space.200" grow="fill" shouldWrap>
-            <Stack space="space.050">
-              <Label labelFor="wb-issue-key">Target Jira Work Item</Label>
-              <Textfield
-                id="wb-issue-key"
-                value={issueKey}
-                onChange={(e) => setIssueKey(e?.target?.value ?? '')}
-              />
-            </Stack>
-            <Stack space="space.050">
-              <Label labelFor="wb-file-path">Modified File Path</Label>
-              <Textfield
-                id="wb-file-path"
-                value={modifiedFile}
-                onChange={(e) => setModifiedFile(e?.target?.value ?? '')}
-              />
-            </Stack>
-            <Stack space="space.050">
-              <Label labelFor="wb-rationale">Agent Engineering Rationale</Label>
-              <Textfield
-                id="wb-rationale"
-                value={rationale}
-                onChange={(e) => setRationale(e?.target?.value ?? '')}
-              />
-            </Stack>
-          </Inline>
-
-          <Stack space="space.050">
-            <Label labelFor="wb-code">Source Code to Scan ({codeSnippet.split(/\r?\n/).length} lines)</Label>
-            <TextArea
-              id="wb-code"
-              isMonospaced
-              minimumRows={8}
-              value={codeSnippet}
-              onChange={(e) => setCodeSnippet(e?.target?.value ?? '')}
-            />
-          </Stack>
-
-          <Stack space="space.050">
-            <Label labelFor="wb-pkg">package.json Manifest</Label>
-            <TextArea
-              id="wb-pkg"
-              isMonospaced
-              minimumRows={4}
-              value={packageJson}
-              onChange={(e) => setPackageJson(e?.target?.value ?? '')}
-            />
-          </Stack>
-
-          <Inline space="space.300" alignBlock="center" shouldWrap>
-            <Toggle
-              id="wb-claim-mask"
-              label="Agent claims maskingVerified=true"
-              isChecked={claimedMasking}
-              onChange={(e) => setClaimedMasking(typeof e?.target?.checked === 'boolean' ? e.target.checked : !claimedMasking)}
-            />
-            <Toggle
-              id="wb-claim-idem"
-              label="Agent claims hasIdempotencyProof=true"
-              isChecked={claimedIdem}
-              onChange={(e) => setClaimedIdem(typeof e?.target?.checked === 'boolean' ? e.target.checked : !claimedIdem)}
-            />
-            <Toggle
-              id="wb-claim-test"
-              label="Unit tests passed"
-              isChecked={claimedTests}
-              onChange={(e) => setClaimedTests(typeof e?.target?.checked === 'boolean' ? e.target.checked : !claimedTests)}
-            />
-          </Inline>
-
-          <Inline>
-            <Button
-              appearance="primary"
-              isDisabled={busy}
-              onClick={() =>
-                onEvaluateCode({
-                  issueKey,
-                  modifiedFile,
-                  codeSnippet,
-                  packageJson,
-                  rationale,
-                  claimedMaskingVerified: claimedMasking,
-                  claimedIdempotencyProof: claimedIdem,
-                  claimedTestEvidence: claimedTests
-                })
-              }
-            >
-              {busy ? 'Scanning Code & Sealing Ledger...' : 'Run Static FinTech Scan & Seal Provenance'}
-            </Button>
-          </Inline>
+          {start === 0 && <Text>↓ {transitions[2]} · The same code now needs a new review</Text>}
         </Stack>
-      </Box>
-
-      {lastCodeEval && gate && (
-        <Box xcss={cardStyle}>
-          <Stack space="space.200">
-            <Inline spread="space-between" alignBlock="center" shouldWrap>
-              <Inline space="space.150" alignBlock="center">
-                <Heading as="h3">Scan Verdict: {lastCodeEval.issueKey}</Heading>
-                <Lozenge appearance={gate.decision === 'PASS' ? 'success' : gate.decision === 'BLOCKED' ? 'removed' : 'moved'}>
-                  {gate.decision}
-                </Lozenge>
-              </Inline>
-              <Inline space="space.150" shouldWrap>
-                <Text>
-                  Confidence: <Badge appearance="primary">{gate.confidenceScore}/100</Badge>
-                </Text>
-                <Text>
-                  CQS: <Badge appearance="primary">{gate.contextQualityScore}/100</Badge>
-                </Text>
-                <Text>
-                  Lines Scanned: <Badge>{analysis?.totalLinesScanned ?? 0}</Badge>
-                </Text>
-              </Inline>
-            </Inline>
-
-            {cqs && (
-              <Text>
-                Context Quality Breakdown: Completeness <Badge>{`${cqs.completeness}/${cqs.maxCompleteness}`}</Badge> | Connectedness{' '}
-                <Badge>{`${cqs.connectedness}/${cqs.maxConnectedness}`}</Badge> | Freshness{' '}
-                <Badge>{`${cqs.freshness}/${cqs.maxFreshness}`}</Badge>
-              </Text>
-            )}
-
-            {analysis?.discrepancies?.length > 0 && (
-              <SectionMessage appearance="error" title="Dishonest / Inaccurate Agent Self-Report Caught">
-                <Stack space="space.050">
-                  {analysis.discrepancies.map((d, i) => (
-                    <Text key={String(i)}>• {d}</Text>
-                  ))}
-                </Stack>
-              </SectionMessage>
-            )}
-
-            {analysis?.lineFindings?.length > 0 && (
-              <SectionMessage appearance="warning" title={`Exact Source Line Violations (${analysis.lineFindings.length})`}>
-                <Stack space="space.050">
-                  {analysis.lineFindings.map((f, i) => (
-                    <Text key={String(i)}>
-                      • [{f.policyHint}] {f.message} — <Code>{f.snippet}</Code>
-                    </Text>
-                  ))}
-                </Stack>
-              </SectionMessage>
-            )}
-
-            {gate.violations?.length > 0 ? (
-              <SectionMessage appearance="error" title={`Policy Violations (${gate.violations.length})`}>
-                <Stack space="space.050">
-                  {gate.violations.map((v, idx) => (
-                    <Text key={`${v.policyId}-${idx}`}>
-                      • [{v.framework}] <Code>{v.policyId}</Code>: {v.reason}
-                    </Text>
-                  ))}
-                </Stack>
-              </SectionMessage>
-            ) : (
-              <SectionMessage appearance="success" title="All FinTech Controls Verified in Source Code">
-                <Text>
-                  Zero unmasked PII logs, approved dependencies ({analysis?.detectedPackages?.join(', ') || 'none'}), and verified idempotency.
-                </Text>
-              </SectionMessage>
-            )}
-
-            <CodeBlock
-              language="javascript"
-              text={codeSnippet}
-              showLineNumbers
-              highlight={highlightLines || undefined}
-            />
-
-            <Text>
-              Sealed Entry: <Code>{lastCodeEval.ledgerEntry?.entryId}</Code> | SHA-256:{' '}
-              <Code>{lastCodeEval.ledgerEntry?.entryHash?.slice(0, 20)}...</Code> | TWG Synced:{' '}
-              <Lozenge appearance={lastCodeEval.teamworkGraphSynced ? 'success' : 'default'}>
-                {lastCodeEval.teamworkGraphSynced ? 'YES' : 'STANDBY'}
-              </Lozenge>
-            </Text>
-          </Stack>
-        </Box>
       )}
     </Stack>
   );
-};
+}
 
-export default CodeWorkbenchView;
+function Decision({ gate }) {
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center">
+        <Lozenge appearance={gate.decision === 'PASS' ? 'success' : gate.decision === 'BLOCKED' ? 'removed' : 'moved'}>
+          {gate.decision}
+        </Lozenge>
+        <Text>{gate.passedControls.length} checks passed</Text>
+      </Inline>
+      {gate.violations.map((v,i) => <Text key={i}>{v.policyId} · {v.reason}</Text>)}
+      {gate.canReview && gate.decision === 'HOLD' && <Text>Ask a different reviewer to confirm the tests in the Jira issue panel.</Text>}
+      {gate.decision === 'PASS' && <Text>Current evidence and review match this version.</Text>}
+    </Stack>
+  );
+}
+
+export default function CodeWorkbenchView({ demo, busy, lastCodeEval, onEvaluateCode }) {
+  const [steps, setSteps] = useState([]);
+  const [index, setIndex] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [issueKey, setIssue] = useState('');
+  const [codeSnippet, setCode] = useState('');
+  const [packageJson, setPackage] = useState('');
+  const [dirty, setDirty] = useState(true);
+  const step = steps[index];
+  async function start() {
+    setPending(true);
+    setError('');
+    try { setSteps(await invoke('paymentWalkthrough')); }
+    catch { setError('Unable to load the example. Try again.'); }
+    finally { setPending(false); }
+  }
+  if (demo) return (
+    <Box padding="space.200">
+      <Stack space="space.200">
+        <Heading as="h2">PAY-102 · Can this payment webhook ship?</Heading>
+        <Text>Guided example with simulated policy revisions and peer reviews. No site data changes.</Text>
+        {error && <Text>{error}</Text>}
+        {!step ? <Button appearance="primary" isDisabled={pending} onClick={start}>{pending ? 'Checking webhook...' : 'Check the agent submission'}</Button> :
+          <Stack space="space.200">
+            <DecisionFlow steps={steps} index={index} onSelect={setIndex} />
+            <Text>Step {index + 1} of {steps.length} · Payment policy {step.version} · Code {step.gate.codeDigest.slice(0,12)}</Text>
+            <Heading as="h3">{step.title}</Heading>
+            <Decision gate={step.gate} />
+            <Inline space="space.150" shouldWrap>
+              <Button appearance="primary" onClick={() => setIndex((index + 1) % steps.length)}>
+                {['Apply webhook fix','Simulate peer review','Update policy to v4','Recheck the same code','Renew peer review','Replay example'][index]}
+              </Button>
+              {index > 0 && <Button onClick={() => setIndex(index - 1)}>Back</Button>}
+            </Inline>
+            <CodeBlock language="javascript" text={step.source} showLineNumbers />
+            <Heading as="h3">Evidence through this step</Heading>
+            {steps.slice(0,index+1).map((s,i) => <Text key={i}>{i+1}. {s.gate.decision} · {s.version} · {s.title}</Text>)}
+          </Stack>}
+      </Stack>
+    </Box>
+  );
+  const change = set => e => { setDirty(true); set(e.target.value); };
+  return (
+    <Stack space="space.150">
+      <Heading as="h2">Verify a Jira change</Heading>
+      <Text>Use sanitized JavaScript or TypeScript. The scanner checks patterns and records evidence, without running your code or tests.</Text>
+      <Label labelFor="key">Jira issue key</Label>
+      <Textfield id="key" value={issueKey} onChange={change(setIssue)} placeholder="PAY-102" />
+      <Label labelFor="source">Payment implementation</Label>
+      <TextArea id="source" value={codeSnippet} onChange={change(setCode)} minimumRows={10} />
+      <Label labelFor="pkg">package.json (optional)</Label>
+      <TextArea id="pkg" value={packageJson} onChange={change(setPackage)} minimumRows={3} />
+      <Button appearance="primary" isDisabled={busy || !issueKey.trim() || !codeSnippet.trim()}
+        onClick={async () => { if (await onEvaluateCode({ issueKey, codeSnippet, packageJson })) setDirty(false); }}>
+        {busy ? 'Checking...' : 'Verify change'}
+      </Button>
+      {!dirty && lastCodeEval && <SectionMessage title={lastCodeEval.issueKey + ' · Last submission'} appearance="information">
+        <Decision gate={lastCodeEval.gate} />
+        <Text>Code digest {lastCodeEval.gate.codeDigest}</Text>
+      </SectionMessage>}
+    </Stack>
+  );
+}

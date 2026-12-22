@@ -131,7 +131,7 @@ const App = () => {
         <Box xcss={panelCardStyle}>
           <Inline spread="space-between" alignBlock="center" shouldWrap>
             <Inline space="space.100" alignBlock="center">
-              <Heading as="h3">VeriGate Gate</Heading>
+              <Heading as="h3">Payment readiness</Heading>
               <Lozenge appearance={decisionAppearance(gate.decision)}>{gate.decision || 'PENDING'}</Lozenge>
             </Inline>
             <Inline space="space.150">
@@ -145,6 +145,8 @@ const App = () => {
           </Inline>
         </Box>
 
+        {gate.codeDigest && <Text>Compare this code digest with the tested submission before approving: {gate.codeDigest}</Text>}
+        {gate.linkedAdrs?.map(doc => <Text key={doc.nodeKey}>{doc.nodeKey} · {doc.version}</Text>)}
         {notice && (
           <SectionMessage appearance={notice.appearance} title={notice.title}>
             <Text>{notice.text}</Text>
@@ -161,11 +163,11 @@ const App = () => {
               ))}
             </Stack>
           </SectionMessage>
-        ) : (
-          <SectionMessage appearance="success" title="All FinTech Controls Cleared">
+        ) : gate.decision === "PASS" ? (
+          <SectionMessage appearance="success" title="Configured checks passed">
             <Text>Confidence Score: {gate.confidenceScore ?? 100}/100</Text>
           </SectionMessage>
-        )}
+        ) : <Text>Refresh to check readiness.</Text>}
 
         <Inline space="space.100" shouldWrap>
           <Button appearance="primary" isDisabled={busy} onClick={() => handleAction('acquireIssueLock')}>
@@ -173,22 +175,22 @@ const App = () => {
           </Button>
           <Button
             appearance="subtle"
-            isDisabled={busy}
+            isDisabled={busy || !gate.canReview || data?.authorId === undefined}
             onClick={() =>
               handleAction('approveIssueQuorum', {
-                authorId: data?.authorId,
+                artifactVersion: gate.artifactVersion,
                 expectedEtag: quorum?.etag || null
               })
             }
           >
-            4-Eyes Approve
+            Confirm tests and approve
           </Button>
           <Button
             appearance="subtle"
             isDisabled={busy}
             onClick={() => handleAction('postGateVerdictComment')}
           >
-            Post ADF Verdict
+            Post decision
           </Button>
           <Button appearance="subtle" isDisabled={busy} onClick={() => loadPanel(issueKey)}>
             Refresh

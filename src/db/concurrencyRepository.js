@@ -16,7 +16,7 @@ export async function broadcastLiveEvent(eventType, payload = {}) {
     await publishGlobal(LIVE_CHANNEL, {
       eventType,
       timestampIso: new Date().toISOString(),
-      ...payload
+      // Global notifications carry no issue details. Views reload authorized state.
     });
   } catch (err) {
     console.warn('Realtime publish warning:', err?.message || err);
@@ -121,6 +121,11 @@ export async function acquireSemanticLock({
         nowMs
       )
       .execute();
+    const winner = await sql.prepare('SELECT holder_id, fencing_token FROM semantic_locks WHERE resource_key=?').bindParams(resourceKey).execute();
+    const row = winner.rows[0];
+    if (row?.holder_id !== holderId || Number(row.fencing_token) !== next.fencingToken) {
+      return { acquired: false, collision: true, reason: 'Another editor reserved this resource.' };
+    }
   } else {
     const updateRes = await sql
       .prepare(
@@ -282,7 +287,7 @@ export async function submitQuorumReview({
   const existing = await getQuorumForIssue(issueKey);
 
   const transition = evaluateQuorumDecision({
-    existingQuorum: existing,
+    existingQuorum: existing?.artifactVersion === artifactVersion ? existing : null,
     issueKey,
     authorId,
     reviewerId,
@@ -297,30 +302,16 @@ export async function submitQuorumReview({
   }
 
   const q = transition.quorum;
-  await sql
-    .prepare(
-      `INSERT INTO quorum_approvals (
-        approval_id, issue_key, author_id, reviewer_id, artifact_version, etag, decision, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE
-        reviewer_id = VALUES(reviewer_id),
-        artifact_version = VALUES(artifact_version),
-        etag = VALUES(etag),
-        decision = VALUES(decision),
-        notes = VALUES(notes),
-        updated_at = CURRENT_TIMESTAMP`
-    )
-    .bindParams(
-      q.approvalId,
-      q.issueKey,
-      q.authorId,
-      q.reviewerId,
-      q.artifactVersion,
-      q.etag,
-      q.decision,
-      q.notes
-    )
-    .execute();
+  const conflict = { ok: false, code: 'STALE_REVIEW', reason: 'Review changed. Refresh before retrying.' };
+  if ((existing?.etag || null) !== expectedEtag) return conflict;
+  if (existing) {
+    await sql.prepare('UPDATE quorum_approvals SET author_id=?, reviewer_id=?, artifact_version=?, etag=?, decision=?, notes=? WHERE issue_key=? AND etag=?')
+      .bindParams(q.authorId, q.reviewerId, q.artifactVersion, q.etag, q.decision, q.notes, issueKey, expectedEtag).execute();
+  } else {
+    await sql.prepare('INSERT IGNORE INTO quorum_approvals (approval_id, issue_key, author_id, reviewer_id, artifact_version, etag, decision, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .bindParams(q.approvalId, issueKey, q.authorId, q.reviewerId, q.artifactVersion, q.etag, q.decision, q.notes).execute();
+  }
+  if ((await getQuorumForIssue(issueKey))?.etag !== q.etag) return conflict;
 
   await appendProvenanceEntry({
     issueKey,

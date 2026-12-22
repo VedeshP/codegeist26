@@ -215,7 +215,7 @@ export async function syncPoliciesForConfluencePage({
 
 /**
  * Appends a tamper-evident SHA-256 hash-chained entry to provenance_ledger
- * using optimistic CAS against ledger_head so concurrent agents cannot fork prev_hash.
+ * using a unique sequence and retrying concurrent inserts.
  */
 export async function appendProvenanceEntry({
   issueKey,
@@ -238,31 +238,13 @@ export async function appendProvenanceEntry({
   const acHash = /^[a-f0-9]{64}$/i.test(acTextOrHash) ? acTextOrHash : sha256Hex(String(acTextOrHash));
   const policyBundleHash = computePolicyBundleHash(policies);
 
-  // Ensure ledger_head row exists synchronized with provenance_ledger
-  const [headLedgerRes, headLockRes] = await Promise.all([
-    sql.prepare(`SELECT seq_id, entry_hash FROM provenance_ledger ORDER BY seq_id DESC LIMIT 1`).execute(),
-    sql.prepare(`SELECT head_hash, seq_count FROM ledger_head WHERE id = 1`).execute()
-  ]);
-  const actualTailHash = headLedgerRes.rows.length > 0 ? headLedgerRes.rows[0].entry_hash : GENESIS_HASH;
-  const actualMaxSeq = headLedgerRes.rows.length > 0 ? Number(headLedgerRes.rows[0].seq_id || 0) : 0;
-  if (headLockRes.rows.length === 0) {
-    await sql
-      .prepare(`INSERT IGNORE INTO ledger_head (id, head_hash, seq_count) VALUES (1, ?, ?)`)
-      .bindParams(actualTailHash, actualMaxSeq)
-      .execute();
-  }
-
-  let prevHash = actualTailHash;
-  let nextSeq = actualMaxSeq + 1;
-  let entryHash = '';
-  let acquiredSlot = false;
-
+  // The primary key reserves the next sequence in the evidence insert itself.
+  // A failed insert leaves no separate head pointing to an absent row.
+  let prevHash, entryHash;
   for (let attempt = 0; attempt < 6; attempt++) {
-    const curHeadRes = await sql.prepare(`SELECT head_hash, seq_count FROM ledger_head WHERE id = 1`).execute();
-    prevHash = curHeadRes.rows.length > 0 ? curHeadRes.rows[0].head_hash : actualTailHash;
-    const curSeq = curHeadRes.rows.length > 0 ? Number(curHeadRes.rows[0].seq_count || 0) : actualMaxSeq;
-    nextSeq = curSeq + 1;
-
+    const { rows } = await sql.prepare('SELECT seq_id, entry_hash FROM provenance_ledger ORDER BY seq_id DESC LIMIT 1').execute();
+    prevHash = rows[0]?.entry_hash || GENESIS_HASH;
+    const nextSeq = Number(rows[0]?.seq_id || 0) + 1;
     entryHash = computeLedgerEntryHash({
       entryId,
       issueKey,
@@ -277,51 +259,40 @@ export async function appendProvenanceEntry({
       timestampIso
     });
 
-    const casRes = await sql
-      .prepare(
-        `UPDATE ledger_head
-         SET head_hash = ?, seq_count = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = 1 AND head_hash = ? AND seq_count = ?`
-      )
-      .bindParams(entryHash, nextSeq, prevHash, curSeq)
-      .execute();
-
-    if (typeof casRes?.rows?.affectedRows !== 'number' || casRes.rows.affectedRows === 1) {
-      acquiredSlot = true;
+    try {
+      await sql
+        .prepare(
+          `INSERT INTO provenance_ledger (
+            seq_id, entry_id, issue_key, actor_id, actor_type, event_type,
+            ac_hash, policy_bundle_hash, agent_rationale_json, payload_json,
+            prev_hash, entry_hash, timestamp_iso
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .bindParams(
+          nextSeq,
+          entryId,
+          issueKey,
+          actorId,
+          actorType,
+          eventType,
+          acHash,
+          policyBundleHash,
+          JSON.stringify(agentRationale),
+          JSON.stringify(payload),
+          prevHash,
+          entryHash,
+          timestampIso
+        )
+        .execute();
       break;
+    } catch (err) {
+      const check = await sql.prepare('SELECT entry_id, entry_hash FROM provenance_ledger WHERE seq_id = ?').bindParams(nextSeq).execute();
+      const winner = check.rows[0];
+      if (winner?.entry_id === entryId && winner.entry_hash === entryHash) break;
+      if (!winner || attempt === 5) throw err;
+      await new Promise(resolve => setTimeout(resolve, 25 * (attempt + 1)));
     }
-
-    await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
   }
-
-  if (!acquiredSlot) {
-    throw new Error('Concurrent provenance ledger CAS contention exceeded retry budget');
-  }
-
-  await sql
-    .prepare(
-      `INSERT INTO provenance_ledger (
-        seq_id, entry_id, issue_key, actor_id, actor_type, event_type,
-        ac_hash, policy_bundle_hash, agent_rationale_json, payload_json,
-        prev_hash, entry_hash, timestamp_iso
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bindParams(
-      nextSeq,
-      entryId,
-      issueKey,
-      actorId,
-      actorType,
-      eventType,
-      acHash,
-      policyBundleHash,
-      JSON.stringify(agentRationale),
-      JSON.stringify(payload),
-      prevHash,
-      entryHash,
-      timestampIso
-    )
-    .execute();
 
   return {
     entryId,
