@@ -1,30 +1,31 @@
-# VeriGate submission draft
+# VeriGate · Codegeist 2026
 
-## Pitch
+**Category** · Apps for Specialized Industries — Finance
 
-A payment webhook can pass its functional tests and still log a customer's card number. VeriGate helps payment engineering teams catch that gap, compare agent claims with code and see when a policy change has made an approval stale.
+## The problem
 
-## Category and technology
+A payment engineering lead needs to answer two questions before a release. Did the implementation follow the team’s safeguards? Does the approval still cover the requirements in effect today?
 
-Apps for Specialized Industries · Finance
+In our example, both the risky and corrected webhooks pass the same two functional tests. The risky handler also writes a synthetic card number to a log. Later, a policy revision changes the review decision even though the corrected code stays exactly the same.
 
-The Jira workbench and issue panel use Forge UI Kit. Rovo actions and MCP tools share a verification service with the workbench. Forge SQL holds evidence and decisions. Confluence events queue policy updates. The Teamwork Graph query adds the user's assigned work to policy discovery when available. The app checks code patterns and records peer attestations. It does not certify regulatory compliance or prevent a merge.
+## What we built
 
-## Recording plan
+VeriGate checks JavaScript and TypeScript payment changes in Jira and through AI coding tools. Engineers can inspect flagged lines, compare agent claims with the submitted implementation and ask a different Jira editor to review the test evidence. A new version of a linked policy brings affected work back for review.
 
-| Time | Scene |
-| --- | --- |
-| 0:00–0:25 | Run the functional test with the buggy fixture in a demo copy. Show the raw log statement using synthetic data. |
-| 0:25–1:15 | Open the interactive PAY-102 example. Identify the flagged line, dependency and agent claim. Clearly label the simulation. |
-| 1:15–2:05 | Fix the same webhook, show the independent review hold and approve the simulated review. |
-| 2:05–2:40 | Switch to policy v4. Compare identical code digests on either side of the change. Recheck, renew review and inspect history. |
-| 2:40–3:40 | On a real test issue show MCP discovery, a submission and the matching Jira verdict. Show Confluence and a second editor if verified. |
-| 3:40–4:15 | Show Rovo explaining the decision, including retrieved relationships if available. Close with the evidence history. |
+[Run PAY-102](README.md#try-pay-102) to compare all six decisions, or [test a live issue](README.md#test-on-jira) with two editors.
 
-## Before submitting
+## How Forge connects the workflow
 
-- [ ] Confirm Forge login, authenticated lint, deployment and installation on a fresh test site. Resolve any manifest version mismatch against the official Forge manifest reference.
-- [ ] Exercise two real reviewer identities, linked Confluence edits, Jira permissions and independent test confirmation. Verify duplicate and concurrent events on Forge SQL.
-- [ ] Verify each bonus integration live before claiming it. Check that restricted material stays within the intended test audience.
-- [ ] Add the production distribution link and public YouTube URL to Devpost. Test both outside the developer account. Include the judge guide.
-- [ ] Select verified bonus categories, submit the form and retain the tested deployment for judging.
+Jira UI Kit surfaces the findings and independent review. A Confluence byline links a policy to an explicit Jira issue. Product events queue context updates, Forge SQL retains evidence and Forge Realtime signals views to refresh. A shared decision engine evaluates the current submission and its review history.
+
+## Bonus integration details
+
+- **Agents.** The VeriGate FinTech Auditor uses a reusable Rovo skill and four actions to retrieve policy context, coordinate edits, submit evidence and examine release blockers. Approval stays with a human reviewer in Jira.
+- **Atlassian MCP.** Coding clients can use the same four actions through the app’s MCP module. A developer can start with the Jira requirements, submit code from the editor and inspect the resulting decision in Jira.
+- **Teamwork Graph.** Policy discovery queries the signed-in user’s assigned Jira work and compares it with linked issues. This helps the reviewer see related assignments. The graph is used for context retrieval only.
+
+## Scope
+
+This is an engineering review aid. The guided example simulates peer identities and policy changes. Live submissions use human test confirmation. Automated checks cannot establish regulatory compliance or guarantee safe payment processing.
+
+[Installation and evaluation guide](DEMO_SETUP_AND_JUDGE_GUIDE.md) · [Data handling](PRIVACY.md) · [Source and tests](README.md#developer-verification)

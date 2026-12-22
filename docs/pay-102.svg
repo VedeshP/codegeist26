@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 607" font-family="Segoe UI,Arial,sans-serif" fill="#10294a">
+  <title>PAY-102 · From a blocked payment webhook to a renewed review</title>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#406997"/>
+    </marker>
+    <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#dce7f3"/></pattern>
+  </defs>
+  <rect width="1200" height="607" rx="22" fill="#eef4fb"/>
+  <rect width="1200" height="607" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="90" rx="20" fill="#10294a"/>
+  <path fill="#10294a" d="M0 60H1200V90H0Z"/>
+  <text x="40" y="56" fill="white" font-size="30" font-weight="700">PAY-102  /  Payment webhook</text>
+  <text x="1158" y="55" text-anchor="end" fill="#b7d7ff" font-size="19" font-weight="600">VERIGATE   ·   GUIDED EXAMPLE</text>
+  <g stroke="#406997" stroke-width="3.5" fill="none" marker-end="url(#tip)">
+    <path d="M378 204H425"/><path d="M772 204H819"/>
+    <path d="M994 293V388"/><path d="M822 478H775"/><path d="M428 478H381"/>
+  </g>
+  <rect x="40" y="315" width="901" height="54" rx="12" fill="#dce9ff"/>
+  <text x="61" y="349" font-size="20" font-weight="600" fill="#174fae">Confluence policy v3 → v4</text>
+  <text x="364" y="349" font-size="20" fill="#203f6b">Same code. The previous review covers v3 only.</text>
+  <g class="step" data-step="0" transform="translate(40,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">1</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#ffe4df"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#a92d31">BLOCKED</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Agent submission</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Raw card number in logs</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  e35fd055665c</text>
+  </g>
+<g class="step" data-step="1" transform="translate(434,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">2</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Webhook fixed</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Awaiting a second editor</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="2" transform="translate(828,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">3</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#d4f6e9"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#08634f">PASS</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Peer approval</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Evidence matches v3</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="3" transform="translate(828,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">4</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Policy revised</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Previous review is stale</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="4" transform="translate(434,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">5</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Code rechecked</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">New review required</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="5" transform="translate(40,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">6</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#d4f6e9"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#08634f">PASS</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Review renewed</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Evidence matches v4</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+</svg>

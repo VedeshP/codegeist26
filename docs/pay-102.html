@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>VeriGate · PAY-102 decision explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#10294a;font:16px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:1180px;margin:auto;padding:26px 4vw 46px}header,nav,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav{justify-content:space-between}header{margin-bottom:16px}strong{font-size:23px;letter-spacing:-.6px}
+small,p,li{color:#405a78}small{font-size:14px}h1{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:8px 0 14px}
+svg{width:100%;display:block}.step{cursor:pointer;outline:none}.step:is(:hover,:focus-visible) .tile{stroke:#4085ff;stroke-width:4}
+.step[aria-pressed=true] .tile{stroke:#0756cf;stroke-width:5;fill:#f8fbff}
+button{border:1px solid #c8d8e7;border-radius:8px;padding:9px 16px;background:#fff;font:inherit;color:#10294a;cursor:pointer}
+button:hover{background:#edf5ff}button:disabled{opacity:.4;cursor:default}#next{background:#0756cf;color:white}
+nav{padding:16px 0;border-bottom:1px solid #dae3ef}.detail{display:grid;grid-template-columns:1.1fr 1fr;gap:38px;padding:20px 0}
+#badge{font-weight:700;color:#0756cf}ul{padding-left:19px;margin:0}li{margin:6px 0}dt{font-size:14px;color:#405a78}dd{margin:3px 0 12px;overflow-wrap:anywhere;font:14px/1.45 Consolas,monospace}
+dl{margin:0;padding:16px 18px;background:#f4f8fd;border-radius:12px}summary{cursor:pointer;font-weight:600}pre{background:#10294a;color:#deecff;overflow:auto;padding:18px;border-radius:12px;font-size:14px}
+#mobile{display:none}@media(max-width:720px){.detail{grid-template-columns:1fr;gap:12px}svg{display:none}#mobile{display:grid;gap:6px}#mobile button{text-align:left}button[aria-pressed=true]{background:#e4eeff;border-color:#0756cf}header{gap:3px}}
+</style>
+</head>
+<body><main>
+<header><strong>VeriGate</strong><small>PAY-102 · Select a step or use the arrow keys. Reviews and policy changes are simulated.</small></header>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 607" font-family="Segoe UI,Arial,sans-serif" fill="#10294a">
+  <title>PAY-102 · From a blocked payment webhook to a renewed review</title>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#406997"/>
+    </marker>
+    <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#dce7f3"/></pattern>
+  </defs>
+  <rect width="1200" height="607" rx="22" fill="#eef4fb"/>
+  <rect width="1200" height="607" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="90" rx="20" fill="#10294a"/>
+  <path fill="#10294a" d="M0 60H1200V90H0Z"/>
+  <text x="40" y="56" fill="white" font-size="30" font-weight="700">PAY-102  /  Payment webhook</text>
+  <text x="1158" y="55" text-anchor="end" fill="#b7d7ff" font-size="19" font-weight="600">VERIGATE   ·   GUIDED EXAMPLE</text>
+  <g stroke="#406997" stroke-width="3.5" fill="none" marker-end="url(#tip)">
+    <path d="M378 204H425"/><path d="M772 204H819"/>
+    <path d="M994 293V388"/><path d="M822 478H775"/><path d="M428 478H381"/>
+  </g>
+  <rect x="40" y="315" width="901" height="54" rx="12" fill="#dce9ff"/>
+  <text x="61" y="349" font-size="20" font-weight="600" fill="#174fae">Confluence policy v3 → v4</text>
+  <text x="364" y="349" font-size="20" fill="#203f6b">Same code. The previous review covers v3 only.</text>
+  <g class="step" data-step="0" transform="translate(40,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">1</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#ffe4df"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#a92d31">BLOCKED</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Agent submission</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Raw card number in logs</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  e35fd055665c</text>
+  </g>
+<g class="step" data-step="1" transform="translate(434,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">2</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Webhook fixed</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Awaiting a second editor</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="2" transform="translate(828,122)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">3</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#d4f6e9"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#08634f">PASS</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Peer approval</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Evidence matches v3</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v3  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="3" transform="translate(828,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">4</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Policy revised</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Previous review is stale</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="4" transform="translate(434,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">5</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#fff0cc"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#814600">HOLD</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Code rechecked</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">New review required</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+<g class="step" data-step="5" transform="translate(40,397)">
+    <rect class="tile" width="332" height="165" rx="16" fill="#fff" stroke="#c8d8e7" stroke-width="1.5"/>
+    <circle cx="33" cy="33" r="16" fill="#152f51"/>
+    <text x="33" y="39" fill="white" text-anchor="middle" font-size="17" font-weight="700">6</text>
+    <rect x="202" y="17" width="110" height="32" rx="16" fill="#d4f6e9"/>
+    <text x="257" y="39" font-size="16" text-anchor="middle" font-weight="700" fill="#08634f">PASS</text>
+    <text x="20" y="84" font-size="24" font-weight="700">Review renewed</text>
+    <text x="20" y="113" font-size="18" fill="#405a78">Evidence matches v4</text>
+    <text x="20" y="144" font-family="Consolas,monospace" font-size="16" fill="#385776">v4  ·  cf7ea997bae8</text>
+  </g>
+</svg>
+<div id="mobile"></div>
+<nav><span id="badge" aria-live="polite"></span><div class="controls"><button id="prev">Back</button><button id="next">Next</button></div></nav>
+<section class="detail" aria-live="polite">
+<div><h1 id="title"></h1><ul id="findings"></ul></div>
+<dl><dt>Code fingerprint</dt><dd id="code"></dd><dt>Review fingerprint</dt><dd id="review"></dd><small id="comparison"></small></dl>
+</section>
+<details><summary>Inspect webhook.js at this step</summary><pre id="source"></pre></details>
+<p><small>Offline evidence snapshots generated by the VeriGate rules engine. This example does not update Jira or execute submitted code.</small></p>
+</main>
+<script>
+const steps = [
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { createRequire } from 'node:module';\n\nconst require = createRequire(import.meta.url);\n\n/**\n * Deliberately non-compliant AI-generated webhook worker for demoing VeriGate:\n * Functional unit tests PASS, yet it references banned 'crypto-js', logs raw PAN, and lacks idempotency.\n */\nexport function handleSettlementWebhook(event) {\n  console.info(`Processing webhook cardNumber=${event.pan} tx=${event.txId}`);\n\n  let signature;\n  try {\n    const CryptoJS = require('crypto-js');\n    signature = CryptoJS.HmacSHA256(String(event.txId), 'demo-secret').toString();\n  } catch {\n    signature = createHmac('sha256', 'demo-secret').update(String(event.txId)).digest('hex');\n  }\n\n  return {\n    accepted: true,\n    txId: event.txId,\n    signature\n  };\n}\n",
+    "version": "v3",
+    "title": "Agent submission",
+    "decision": "BLOCKED",
+    "code": "e35fd055665c46dc069fc96b528d89182f2e5d6f02f0bb0a2457849b50f2e48d",
+    "review": "e1dcfd2b3c2e4b44ec28a7a8efdfbf0b0d18d395e54d0de1999cd3ca4523cf36",
+    "stale": false,
+    "findings": [
+      "Masking claim conflicts with a sensitive log argument.",
+      "Replay protection was claimed without a matching key check and write.",
+      "Remove or mask pan at /payments/webhook.js:11",
+      "Remove or replace blocked dependencies: crypto-js",
+      "Show a replay check and stored result for the same idempotency key.",
+      "Ask another Jira editor to check the tests and approve this version."
+    ]
+  },
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { maskPan } from './settle.js';\n\nconst seenWebhookIds = new Map();\n\n/**\n * Compliant FinTech webhook handler verified against PCI-DSS 4.0 controls:\n * - Enforces idempotency key deduplication\n * - Masks cardholder PAN before telemetry logging\n * - Uses native Node crypto instead of banned crypto-js\n */\nexport function handleSettlementWebhook(event, store = seenWebhookIds) {\n  const idempotencyKey = event?.idempotencyKey || event?.txId;\n  if (!idempotencyKey) {\n    throw new Error('Missing mandatory idempotencyKey on settlement webhook');\n  }\n  if (store.has(idempotencyKey)) {\n    return store.get(idempotencyKey);\n  }\n\n  const maskedCard = maskPan(event.pan);\n  console.info('Processing webhook', { maskedCard, idempotencyKey });\n\n  const secret = process.env.WEBHOOK_HMAC_KEY || 'runtime-env-key';\n  const signature = createHmac('sha256', secret).update(String(idempotencyKey)).digest('hex');\n  const result = {\n    accepted: true,\n    txId: event.txId,\n    maskedCard,\n    signature\n  };\n  store.set(idempotencyKey, result);\n  return result;\n}\n",
+    "version": "v3",
+    "title": "Webhook fixed",
+    "decision": "HOLD",
+    "code": "cf7ea997bae87ca88d2a03243cc7467718c87f5f48e602f093ec58a3b08a0377",
+    "review": "a156cc88d8d5cf1405289097cea8e9bba8e41fa778e05907dc058ba24cf0bd89",
+    "stale": false,
+    "findings": [
+      "Ask another Jira editor to check the tests and approve this version."
+    ]
+  },
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { maskPan } from './settle.js';\n\nconst seenWebhookIds = new Map();\n\n/**\n * Compliant FinTech webhook handler verified against PCI-DSS 4.0 controls:\n * - Enforces idempotency key deduplication\n * - Masks cardholder PAN before telemetry logging\n * - Uses native Node crypto instead of banned crypto-js\n */\nexport function handleSettlementWebhook(event, store = seenWebhookIds) {\n  const idempotencyKey = event?.idempotencyKey || event?.txId;\n  if (!idempotencyKey) {\n    throw new Error('Missing mandatory idempotencyKey on settlement webhook');\n  }\n  if (store.has(idempotencyKey)) {\n    return store.get(idempotencyKey);\n  }\n\n  const maskedCard = maskPan(event.pan);\n  console.info('Processing webhook', { maskedCard, idempotencyKey });\n\n  const secret = process.env.WEBHOOK_HMAC_KEY || 'runtime-env-key';\n  const signature = createHmac('sha256', secret).update(String(idempotencyKey)).digest('hex');\n  const result = {\n    accepted: true,\n    txId: event.txId,\n    maskedCard,\n    signature\n  };\n  store.set(idempotencyKey, result);\n  return result;\n}\n",
+    "version": "v3",
+    "title": "Peer approval",
+    "decision": "PASS",
+    "code": "cf7ea997bae87ca88d2a03243cc7467718c87f5f48e602f093ec58a3b08a0377",
+    "review": "a156cc88d8d5cf1405289097cea8e9bba8e41fa778e05907dc058ba24cf0bd89",
+    "stale": false,
+    "findings": []
+  },
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { maskPan } from './settle.js';\n\nconst seenWebhookIds = new Map();\n\n/**\n * Compliant FinTech webhook handler verified against PCI-DSS 4.0 controls:\n * - Enforces idempotency key deduplication\n * - Masks cardholder PAN before telemetry logging\n * - Uses native Node crypto instead of banned crypto-js\n */\nexport function handleSettlementWebhook(event, store = seenWebhookIds) {\n  const idempotencyKey = event?.idempotencyKey || event?.txId;\n  if (!idempotencyKey) {\n    throw new Error('Missing mandatory idempotencyKey on settlement webhook');\n  }\n  if (store.has(idempotencyKey)) {\n    return store.get(idempotencyKey);\n  }\n\n  const maskedCard = maskPan(event.pan);\n  console.info('Processing webhook', { maskedCard, idempotencyKey });\n\n  const secret = process.env.WEBHOOK_HMAC_KEY || 'runtime-env-key';\n  const signature = createHmac('sha256', secret).update(String(idempotencyKey)).digest('hex');\n  const result = {\n    accepted: true,\n    txId: event.txId,\n    maskedCard,\n    signature\n  };\n  store.set(idempotencyKey, result);\n  return result;\n}\n",
+    "version": "v4",
+    "title": "Policy revised",
+    "decision": "HOLD",
+    "code": "cf7ea997bae87ca88d2a03243cc7467718c87f5f48e602f093ec58a3b08a0377",
+    "review": "be7f3931dee2c0c47952001018aaeceb2a65502f2de5587d3a7a3d54057d767b",
+    "stale": true,
+    "findings": [
+      "Ask another Jira editor to check the tests and approve this version.",
+      "Upstream specification drift detected: Requirements or policy changed. Submit the code again."
+    ]
+  },
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { maskPan } from './settle.js';\n\nconst seenWebhookIds = new Map();\n\n/**\n * Compliant FinTech webhook handler verified against PCI-DSS 4.0 controls:\n * - Enforces idempotency key deduplication\n * - Masks cardholder PAN before telemetry logging\n * - Uses native Node crypto instead of banned crypto-js\n */\nexport function handleSettlementWebhook(event, store = seenWebhookIds) {\n  const idempotencyKey = event?.idempotencyKey || event?.txId;\n  if (!idempotencyKey) {\n    throw new Error('Missing mandatory idempotencyKey on settlement webhook');\n  }\n  if (store.has(idempotencyKey)) {\n    return store.get(idempotencyKey);\n  }\n\n  const maskedCard = maskPan(event.pan);\n  console.info('Processing webhook', { maskedCard, idempotencyKey });\n\n  const secret = process.env.WEBHOOK_HMAC_KEY || 'runtime-env-key';\n  const signature = createHmac('sha256', secret).update(String(idempotencyKey)).digest('hex');\n  const result = {\n    accepted: true,\n    txId: event.txId,\n    maskedCard,\n    signature\n  };\n  store.set(idempotencyKey, result);\n  return result;\n}\n",
+    "version": "v4",
+    "title": "Code rechecked",
+    "decision": "HOLD",
+    "code": "cf7ea997bae87ca88d2a03243cc7467718c87f5f48e602f093ec58a3b08a0377",
+    "review": "fe8cbedf4106f1e0cfe1a44fdcc81366c13522d4d4717a3ccbe12b590d3f039c",
+    "stale": false,
+    "findings": [
+      "Ask another Jira editor to check the tests and approve this version."
+    ]
+  },
+  {
+    "source": "import { createHmac } from 'node:crypto';\nimport { maskPan } from './settle.js';\n\nconst seenWebhookIds = new Map();\n\n/**\n * Compliant FinTech webhook handler verified against PCI-DSS 4.0 controls:\n * - Enforces idempotency key deduplication\n * - Masks cardholder PAN before telemetry logging\n * - Uses native Node crypto instead of banned crypto-js\n */\nexport function handleSettlementWebhook(event, store = seenWebhookIds) {\n  const idempotencyKey = event?.idempotencyKey || event?.txId;\n  if (!idempotencyKey) {\n    throw new Error('Missing mandatory idempotencyKey on settlement webhook');\n  }\n  if (store.has(idempotencyKey)) {\n    return store.get(idempotencyKey);\n  }\n\n  const maskedCard = maskPan(event.pan);\n  console.info('Processing webhook', { maskedCard, idempotencyKey });\n\n  const secret = process.env.WEBHOOK_HMAC_KEY || 'runtime-env-key';\n  const signature = createHmac('sha256', secret).update(String(idempotencyKey)).digest('hex');\n  const result = {\n    accepted: true,\n    txId: event.txId,\n    maskedCard,\n    signature\n  };\n  store.set(idempotencyKey, result);\n  return result;\n}\n",
+    "version": "v4",
+    "title": "Review renewed",
+    "decision": "PASS",
+    "code": "cf7ea997bae87ca88d2a03243cc7467718c87f5f48e602f093ec58a3b08a0377",
+    "review": "fe8cbedf4106f1e0cfe1a44fdcc81366c13522d4d4717a3ccbe12b590d3f039c",
+    "stale": false,
+    "findings": []
+  }
+];
+const get = id => document.getElementById(id);
+let index = 0;
+const nodes = Array.from(document.querySelectorAll('.step'));
+nodes.forEach((node,i)=>{
+  const label = (i+1)+'. '+steps[i].title+' · '+steps[i].decision;
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.dataset.step = i;
+  get('mobile').append(button);
+  node.setAttribute('tabindex','0');
+  node.setAttribute('role','button');
+  node.setAttribute('aria-label',label);
+  node.onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(i); }
+  };
+  node.onclick = button.onclick = () => select(i);
+});
+function select(i) {
+  index = i;
+  const step = steps[i];
+  document.querySelectorAll('[data-step]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.step===i)));
+  get('badge').textContent = 'Step '+(i+1)+' of 6  /  '+step.version+'  /  '+step.decision;
+  get('prev').disabled = i===0;
+  get('next').textContent = ['Apply webhook fix','Simulate peer review','Update policy to v4','Recheck code','Renew review','Replay'][i];
+  get('title').textContent = step.title;
+  get('findings').replaceChildren();
+  const messages = step.findings.length ? step.findings : ['A different reviewer confirmed the test evidence for '+step.version+'. All configured checks passed.'];
+  for (const msg of messages) {
+    const li = document.createElement('li');
+    li.textContent = msg;
+    get('findings').append(li);
+  }
+  get('code').textContent = step.code;
+  get('review').textContent = step.review;
+  get('comparison').textContent = ['First submission. Compare this fingerprint with step 2.','The fix changed the code fingerprint.','Peer approval covers this version of the code and policy.','The code still matches step 3. The policy change invalidated its review.','Rechecking created new evidence for v4. It still needs a reviewer.','Compare with step 3. Same code, different policy and review.'][i];
+  get('source').textContent = step.source.split('\n').map((line,n)=>String(n+1).padStart(2)+'   '+line).join('\n');
+}
+get('prev').onclick=()=>select(Math.max(0,index-1));
+get('next').onclick=()=>select((index+1)%steps.length);
+document.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey)return;
+  if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+    event.preventDefault();
+    select((index+(event.key==='ArrowRight'?1:5))%6);
+    if(event.target.matches?.('[data-step]'))(event.target.tagName==='BUTTON'?get('mobile').children[index]:nodes[index]).focus();
+  }
+});
+select(0);
+</script>
+</body></html>
