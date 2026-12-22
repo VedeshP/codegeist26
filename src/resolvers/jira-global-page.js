@@ -2,9 +2,16 @@ import Resolver from '@forge/resolver';
 import { ensureSchema } from '../db/migrations.js';
 import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
 import { computeDependencyImpact, evaluateFinTechGate } from '../core/graphAlgorithms.js';
-import { sha256Hex } from '../core/provenance.js';
+import {
+  buildMerkleRoot,
+  computeMerkleProof,
+  sha256Hex,
+  verifyMerkleProof,
+  verifyProvenanceChain
+} from '../core/provenance.js';
 import {
   appendProvenanceEntry,
+  getAllLedgerRowsOrdered,
   getLedgerEntries,
   listPolicies,
   seedDefaultPolicies,
@@ -506,6 +513,71 @@ resolver.define('authorPolicyRule', async (req) => {
   await broadcastLiveEvent('POLICY_AUTHORED', { policyId, ruleType });
   const state = await buildFullState(trace);
   return { authoredPolicyId: policyId, ...state, executionTrace: trace.export() };
+});
+
+resolver.define('inspectProvenanceEntry', async (req) => {
+  const trace = createTracer('inspectProvenanceEntry');
+  await ensureSchema();
+  const rows = await getAllLedgerRowsOrdered();
+  trace.add('ledger.getAllLedgerRowsOrdered', `Loaded ${rows.length} chronological entries for proof generation`);
+
+  if (rows.length === 0) {
+    return {
+      inspection: null,
+      executionTrace: trace.export()
+    };
+  }
+
+  const targetEntryId = req.payload?.entryId || rows[rows.length - 1].entryId;
+  let targetIdx = rows.findIndex((r) => r.entryId === targetEntryId);
+  if (targetIdx === -1) targetIdx = rows.length - 1;
+
+  const hashes = rows.map((r) => r.entryHash);
+  const merkleRoot = buildMerkleRoot(hashes);
+  const merkleProof = computeMerkleProof(hashes, targetIdx);
+  const proofVerified = verifyMerkleProof(hashes[targetIdx], merkleProof, merkleRoot);
+  trace.add(
+    'provenance.computeMerkleProof',
+    `Computed ${merkleProof.length}-step Merkle inclusion proof for ${rows[targetIdx].entryId} (verified=${proofVerified})`
+  );
+
+  let tamperSimulation = null;
+  if (req.payload?.simulateTamper) {
+    const tamperedRows = rows.map((r, idx) =>
+      idx === targetIdx
+        ? {
+            ...r,
+            payload: {
+              ...(r.payload || {}),
+              simulatedTamperByte: 'UNAUTHORIZED_MUTATION'
+            }
+          }
+        : r
+    );
+    const tamperRes = verifyProvenanceChain(tamperedRows);
+    tamperSimulation = {
+      targetEntryId: rows[targetIdx].entryId,
+      detected: !tamperRes.valid,
+      brokenAtEntryId: tamperRes.brokenAtEntryId,
+      reason: tamperRes.reason
+    };
+    trace.add(
+      'provenance.simulateTamper',
+      `In-memory 1-field mutation detected=${tamperSimulation.detected} at ${tamperSimulation.brokenAtEntryId}`,
+      tamperSimulation.detected ? 'OK' : 'WARN'
+    );
+  }
+
+  return {
+    inspection: {
+      entry: rows[targetIdx],
+      merkleRoot,
+      merkleProof,
+      proofVerified,
+      tamperSimulation
+    },
+    executionTrace: trace.export()
+  };
 });
 
 export const handler = resolver.getDefinitions();

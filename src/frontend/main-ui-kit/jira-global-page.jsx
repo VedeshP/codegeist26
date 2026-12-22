@@ -24,6 +24,8 @@ import ForgeReconciler, {
 import { invoke, realtime } from '@forge/bridge';
 import CodeWorkbenchView from './components/CodeWorkbenchView';
 import ExecutionTraceView from './components/ExecutionTraceView';
+import ProvenanceChainView from './components/ProvenanceChainView';
+import AlgorithmTelemetryView from './components/AlgorithmTelemetryView';
 
 const LIVE_CHANNEL = 'verigate-live-events';
 
@@ -59,10 +61,11 @@ const policyHead = {
 const ledgerHead = {
   cells: [
     { key: 'seq', content: '#', width: 7 },
-    { key: 'issue', content: 'Work Item', width: 14 },
-    { key: 'event', content: 'Event', width: 24 },
-    { key: 'actor', content: 'Actor', width: 29 },
-    { key: 'hash', content: 'Entry Hash (SHA-256)', width: 26 }
+    { key: 'issue', content: 'Work Item', width: 13 },
+    { key: 'event', content: 'Event', width: 22 },
+    { key: 'actor', content: 'Actor', width: 24 },
+    { key: 'hash', content: 'Entry Hash (SHA-256)', width: 18 },
+    { key: 'inspect', content: 'Chain Proof', width: 16 }
   ]
 };
 
@@ -132,6 +135,7 @@ const App = () => {
   const [policyNotice, setPolicyNotice] = useState(null);
   const [lastCodeEval, setLastCodeEval] = useState(null);
   const [executionTrace, setExecutionTrace] = useState([]);
+  const [selectedInspection, setSelectedInspection] = useState(null);
 
   // Runtime policy authoring form state
   const [newPolicyId, setNewPolicyId] = useState('FINTECH-NO-SECRETS');
@@ -181,6 +185,7 @@ const App = () => {
       const res = await invoke(fnName, payload);
       if (res.drift) setLastDrift(res.drift);
       if (res.codeEvaluation) setLastCodeEval(res.codeEvaluation);
+      if (res.inspection !== undefined) setSelectedInspection(res.inspection);
       if (Array.isArray(res.executionTrace)) setExecutionTrace(res.executionTrace);
       if (res.authoredPolicyId) {
         setPolicyNotice(`Policy ${res.authoredPolicyId} saved to Forge SQL and sealed in provenance_ledger.`);
@@ -263,6 +268,11 @@ const App = () => {
     ]
   }));
 
+  const openEntryInExplorer = async (entryId, simulateTamper = false) => {
+    setActiveView('provenance');
+    await runAction('inspectProvenanceEntry', { entryId, simulateTamper });
+  };
+
   const ledgerRows = entries.map((e) => ({
     key: e.entryId,
     cells: [
@@ -270,7 +280,15 @@ const App = () => {
       { key: 'issue', content: <Lozenge>{e.issueKey}</Lozenge> },
       { key: 'event', content: <Code>{e.eventType}</Code> },
       { key: 'actor', content: `${e.actorType}: ${e.actorId}` },
-      { key: 'hash', content: <Code>{`${e.entryHash.slice(0, 16)}...`}</Code> }
+      { key: 'hash', content: <Code>{`${e.entryHash.slice(0, 14)}...`}</Code> },
+      {
+        key: 'inspect',
+        content: (
+          <Button appearance="subtle" isDisabled={busy} onClick={() => openEntryInExplorer(e.entryId)}>
+            Inspect Chain
+          </Button>
+        )
+      }
     ]
   }));
 
@@ -351,6 +369,23 @@ const App = () => {
                 onClick={() => setActiveView('workbench')}
               >
                 Code & Gate Workbench
+              </Button>
+              <Button
+                appearance={activeView === 'provenance' ? 'primary' : 'default'}
+                onClick={() => {
+                  setActiveView('provenance');
+                  if (!selectedInspection && entries.length > 0) {
+                    runAction('inspectProvenanceEntry', { entryId: entries[0].entryId });
+                  }
+                }}
+              >
+                Provenance Chain Explorer ({entries.length})
+              </Button>
+              <Button
+                appearance={activeView === 'algorithms' ? 'primary' : 'default'}
+                onClick={() => setActiveView('algorithms')}
+              >
+                Algorithm Telemetry
               </Button>
               <Button
                 appearance={activeView === 'trace' ? 'primary' : 'default'}
@@ -450,6 +485,26 @@ const App = () => {
             busy={busy}
             lastCodeEval={lastCodeEval}
             onEvaluateCode={(payload) => runAction('evaluateCodeInWorkbench', payload)}
+          />
+        )}
+
+        {activeView === 'provenance' && (
+          <ProvenanceChainView
+            entries={entries}
+            integrity={integrity}
+            selectedInspection={selectedInspection}
+            busy={busy}
+            onInspectEntry={(entryId) => openEntryInExplorer(entryId, false)}
+            onSimulateTamper={(entryId) => openEntryInExplorer(entryId, true)}
+          />
+        )}
+
+        {activeView === 'algorithms' && (
+          <AlgorithmTelemetryView
+            portfolio={portfolio}
+            lastDrift={lastDrift}
+            busy={busy}
+            onPreviewDrift={(nodeKey) => runAction('simulatePolicyDrift', { nodeKey })}
           />
         )}
 
