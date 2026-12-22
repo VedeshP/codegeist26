@@ -14,13 +14,19 @@ A payment webhook passes both functional tests. It also writes a customer’s ca
 
 VeriGate gives payment engineers a way to check an AI-generated change against the Jira task, the linked Confluence policy and the evidence a peer reviewed. It flags the risky line, explains the next action and remembers **which version the reviewer approved**.
 
-![PAY-102 flows from a blocked webhook to peer approval, then returns to HOLD when the policy changes.](docs/pay-102.svg)
+![A payment webhook fails the log check, gets fixed and approved, then returns for review when the policy changes.](docs/decision-flow.svg)
+
+**[Download the animated decision map](https://github.com/VedeshP/codegeist26/raw/refs/heads/main/docs/decision-flow.html)** · [View source](docs/decision-flow.html)
+
+Follow the moving indicator through both review cycles. Open the downloaded file for pause, replay and step controls. The complete route stays visible with reduced motion enabled.
+
+## One webhook, two policy versions
+
+![Six decisions for PAY-102. The policy changes in step four.](docs/pay-102.svg)
 
 **[Download the interactive flowchart](https://github.com/VedeshP/codegeist26/raw/refs/heads/main/docs/pay-102.html)** · [View its source](docs/pay-102.html)
 
 Open the downloaded HTML in a browser. Select any decision or use the arrow keys to compare the code, fingerprints and findings. Everything runs offline using snapshots from the same engine as the Jira example.
-
-## One webhook, two policy versions
 
 These are results from the [runnable PAY-102 example](src/core/walkthrough.js). Compare **Peer approval** and **Policy revision**.
 
@@ -121,20 +127,7 @@ One account is enough for the guided example. Live approval requires a different
 
 The Forge app uses a shared decision engine across Jira and agent submissions. Confluence events update the context that engine evaluates.
 
-```mermaid
-flowchart LR
-  Jira["Jira issue and workbench"] -->|Requirements and code| Engine["Readiness engine"]
-  Agent["Rovo or MCP client"] -->|Submit evidence| Engine
-  Graph["Teamwork Graph"] -->|Assigned work| Agent
-  Docs["Confluence policy"] -->|Page revision| Queue["Forge event queue"]
-  Queue -->|Mark affected issues stale| SQL[("Forge SQL")]
-  SQL -->|Policy versions and reviews| Engine
-  Engine -->|Record decision| SQL
-  Engine -->|Explain findings| Panel["Jira issue panel"]
-  Panel -->|Independent review| SQL
-  Queue -->|Signal a refresh| UI["Forge Realtime"]
-  UI -->|Reload decision| Panel
-```
+![Jira and Rovo submissions meet Confluence policy changes in the shared Forge readiness engine.](docs/architecture.svg)
 
 ### What the decision means
 
@@ -194,4 +187,4 @@ The [Forge manifest](manifest.yml) declares the Jira and Confluence modules, Rov
 
 The local suite covers parsing, evidence freshness, review separation, concurrency logic, provenance and scheduling. Cloud installation, permission checks, realtime delivery and external clients require a Forge environment. See the [judge guide](DEMO_SETUP_AND_JUDGE_GUIDE.md) for the end-to-end checks.
 
-[Codegeist 2026 rules](https://codegeist2026.devpost.com/rules) · [Submission overview](SUBMISSION.md) · [MIT license](LICENSE)
+[Codegeist 2026 rules](https://codegeist2026.devpost.com/rules) · [Submission overview](SUBMISSION.md) · [MIT license](LICENSE) · [Tabler icon license](docs/ICONS-LICENSE.txt) · [Diagram Design controller license](docs/DIAGRAM-LICENSE.txt)
