@@ -1,5 +1,5 @@
 import { verifySubmission, issueState, requireEdit } from '../services/verification.js';
-import { getAppContext } from '@forge/api';
+import api, { getAppContext, route } from '@forge/api';
 import { extractAcceptanceCriteria } from '../core/adf.js';
 import { computeDependencyImpact } from '../core/graphAlgorithms.js';
 import {
@@ -33,6 +33,23 @@ function safeGetAppContext() {
   }
 }
 
+async function resolveAccountId(context) {
+  if (context?.accountId) return String(context.accountId);
+  if (context?.principal?.accountId) return String(context.principal.accountId);
+  if (typeof context?.principal === 'string' && context.principal) return context.principal;
+  if (context?.principalId) return String(context.principalId);
+  try {
+    const res = await api.asUser().requestJira(route`/rest/api/3/myself`);
+    if (res.ok) {
+      const me = await res.json();
+      if (me?.accountId) return String(me.accountId);
+    }
+  } catch (err) {
+    console.warn('[VeriGate:MCP:myself]', err?.message || err);
+  }
+  return null;
+}
+
 /**
  * Pure policy-compiler helper used by both Rovo Agent and Dynamic MCP meta-tools.
  */
@@ -49,10 +66,11 @@ export async function discoverPoliciesAction(payload, context) {
   let policies = await listPolicies(true);
   if (policies.length === 0) policies = await seedDefaultPolicies();
 
+  const accountId = await resolveAccountId(context);
   const [graph, activeLocks, twg] = await Promise.all([
     loadGraphSnapshot(),
     listActiveLocks(),
-    fetchTeamworkContext({ issueKey, accountId: context?.accountId })
+    fetchTeamworkContext({ issueKey, accountId })
   ]);
 
   const issueNode = graph.nodes.find((n) => n.nodeKey === issueKey);
@@ -108,7 +126,7 @@ export async function acquireLockAction(payload, context) {
 
   await requireEdit(issueKey);
   const rawAgentId = String(payload?.agentId || '').trim();
-  const accountId = String(context?.accountId || '').trim();
+  const accountId = String((await resolveAccountId(context)) || '').trim();
   if (!accountId && !rawAgentId) throw Error('Sign in to reserve this issue.');
   const holderId = rawAgentId && accountId
     ? `${rawAgentId} (${accountId.slice(-6)})`
@@ -144,7 +162,8 @@ export async function submitRationaleGateAction(payload, context) {
     return { error: 'issueKey is required.' };
   }
 
-  const { gate: gateResult, ledgerEntry, analysis: codeAnalysis, twgSync, integrity } = await verifySubmission(issueKey, context?.accountId, {
+  const accountId = await resolveAccountId(context);
+  const { gate: gateResult, ledgerEntry, analysis: codeAnalysis, twgSync, integrity } = await verifySubmission(issueKey, accountId, {
     agentId: String(payload?.agentId || '').trim() || undefined,
     rationale: String(payload?.rationale || '').trim() || undefined,
     codeSnippet: String(payload.codeSnippet || ''), packageJsonText: String(payload.packageJson || ''),
@@ -186,7 +205,7 @@ export async function submitRationaleGateAction(payload, context) {
 export async function solvePortfolioAction(_payload, context) {
   const portfolio = await analyzePortfolioGovernance({
     persist: true,
-    actorId: context?.accountId || 'rovo-agent'
+    actorId: (await resolveAccountId(context)) || 'rovo-agent'
   });
 
   return {
