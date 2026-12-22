@@ -1,4 +1,5 @@
 import Resolver from '@forge/resolver';
+import { getAppContext } from '@forge/api';
 import { ensureSchema } from '../db/migrations.js';
 import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
 import { computeDependencyImpact, evaluateFinTechGate } from '../core/graphAlgorithms.js';
@@ -60,7 +61,14 @@ function createTracer(flowName) {
 }
 
 async function buildFullState(trace = null) {
-  trace?.add('db.ensureSchema', 'Verifying 8 Forge SQL tables via migrationRunner');
+  let appCtx = {};
+  try {
+    appCtx = getAppContext() || {};
+  } catch {
+    appCtx = {};
+  }
+
+  trace?.add('db.ensureSchema', `Verifying 8 Forge SQL tables (install=${appCtx.installationId || 'local'}, env=${appCtx.environmentType || 'dev'})`);
   await ensureSchema();
 
   let policies = await listPolicies(true);
@@ -82,6 +90,15 @@ async function buildFullState(trace = null) {
     'algorithms.portfolioSolve',
     `Verified ${entries.length} ledger entries (Merkle=${integrity.merkleRoot?.slice(0, 12)}...), evaluated ${portfolio.evaluations.length} work items, computed ${portfolio.waveSchedule.waves.length} wave(s)`
   );
+
+  console.info('[VeriGate:ControlPlane]', JSON.stringify({
+    installationId: appCtx.installationId,
+    environmentType: appCtx.environmentType,
+    moduleKey: appCtx.moduleKey,
+    entriesCount: entries.length,
+    activeLocksCount: activeLocks.length,
+    evaluationsCount: portfolio.evaluations.length
+  }));
 
   return { policies, integrity, entries, portfolio, activeLocks };
 }

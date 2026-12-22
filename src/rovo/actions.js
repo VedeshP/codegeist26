@@ -1,3 +1,4 @@
+import { getAppContext } from '@forge/api';
 import { extractAcceptanceCriteria } from '../core/adf.js';
 import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
 import { computeDependencyImpact, evaluateFinTechGate } from '../core/graphAlgorithms.js';
@@ -30,6 +31,14 @@ function parseCsvOrArray(val) {
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
+}
+
+function safeGetAppContext() {
+  try {
+    return getAppContext() || {};
+  } catch {
+    return {};
+  }
 }
 
 /**
@@ -103,6 +112,16 @@ export async function discoverPoliciesAction(payload, context) {
     activeLockCounts: graph.activeLockCounts
   });
 
+  const appCtx = safeGetAppContext();
+  console.info('[VeriGate:MCP:discoverPolicies]', JSON.stringify({
+    issueKey,
+    installationId: appCtx.installationId,
+    environmentType: appCtx.environmentType,
+    moduleKey: appCtx.moduleKey,
+    activeLocksCount: activeLocks.length,
+    nodesCount: graph.nodes.length
+  }));
+
   return buildDynamicPolicyContext({
     issueKey,
     policies,
@@ -125,7 +144,7 @@ export async function acquireLockAction(payload, context) {
   }
 
   const holderId = String(payload?.agentId || context?.accountId || 'rovo-agent');
-  return acquireSemanticLock({
+  const lockRes = await acquireSemanticLock({
     resourceKey,
     holderId,
     holderType: 'AI_AGENT',
@@ -133,6 +152,18 @@ export async function acquireLockAction(payload, context) {
     lockMode: payload?.lockMode === 'READ_CONTEXT' ? 'READ_CONTEXT' : 'WRITE_INTENT',
     ttlSeconds: 900
   });
+
+  const appCtx = safeGetAppContext();
+  console.info('[VeriGate:MCP:acquireLock]', JSON.stringify({
+    resourceKey,
+    issueKey,
+    installationId: appCtx.installationId,
+    environmentType: appCtx.environmentType,
+    acquired: lockRes.acquired,
+    fencingToken: lockRes.fencingToken
+  }));
+
+  return lockRes;
 }
 
 /**
@@ -247,6 +278,15 @@ export async function submitRationaleGateAction(payload, context) {
     confidenceScore: gateResult.confidenceScore,
     entryHash: ledgerEntry.entryHash
   });
+
+  const appCtx = safeGetAppContext();
+  console.info('[VeriGate:MCP:submitRationaleGate]', JSON.stringify({
+    issueKey,
+    installationId: appCtx.installationId,
+    environmentType: appCtx.environmentType,
+    entryId: ledgerEntry.entryId,
+    decision: gateResult.decision
+  }));
 
   return {
     issueKey,

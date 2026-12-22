@@ -270,6 +270,11 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/9815aba8-88f3-40b8-9466-80f4015bae70
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   rovo:
     tag: verigate
     description: Verifiable FinTech compliance, provenance, locks, and wave gates for Jira & Confluence.

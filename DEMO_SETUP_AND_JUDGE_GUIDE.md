@@ -73,7 +73,7 @@ npm run reset:buggy
 
 1. **Enable External MCP Tool Exposure in Atlassian Admin (One-Time Site Setting):**
    - Go to **Atlassian Administration (`https://admin.atlassian.com`) → Apps → Sites → [Your Site] → Connected apps**.
-   - Select **VeriGate** (check under both Jira and Confluence if listed separately) → scroll to **Tools** → under **Expose tools to MCP-compatible apps**, click **Enable tools**.
+   - Click **VeriGate** → **View app details** (because `manifest.yml` declares `app.compatibility`, Jira and Confluence share a single unified installation!) → scroll to **Tools** → under **Expose tools to MCP-compatible apps**, click **Enable tools**.
 2. **Use the included root `opencode.json` + `.opencode/skills/verigate-fintech-coding/SKILL.md` (already configured in `codegeist26/`):**
    Because OpenCode anchors its project root to `.git` (`codegeist26/`), root `opencode.json` wires **`verigate-mcp`** (`https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70`) and **`atlassian-rovo`** (`https://mcp.atlassian.com/v2/mcp`) AND locks `permission.edit` so OpenCode can **only** write inside `demo-fintech-payments-service/` (VeriGate's product source under `src/`, `manifest.yml`, `tests/` stays strictly read-only!).
    If adding manually via CLI:
