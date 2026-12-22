@@ -8,7 +8,7 @@ Atlassian Codegeist 2026 · Apps for Specialized Industries (FinTech) · **Runs 
 
 [**Install on Atlassian Cloud (Jira + Confluence)**](https://developer.atlassian.com/console/install/9815aba8-88f3-40b8-9466-80f4015bae70?signature=AYABeJidCjAXlErOI5oZara61sYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBm0e0HILUbeECdG9pfdfmKQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDEW9Ij8NwrzUz4VP3AIBEIA74eB0yDDjXe%2BJ%2FPWRs3V55gX7wts1gb3Yuiav040B%2BEcT2vP629Kd5kXaWvRxgt%2BDtJgDfzhLOShDx8sAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGFJdZjmj8c5DaMcv%2F7WDB0AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMziF5plZBTfFlVKOTAgEQgDtmBADYLimX1zenSpz3orjNzJt0WpHKydemf81shikMBe%2BFVgnj2keNQgxvonw8bxmVrOSsQBTGk22ihAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAdsIf%2BFFVgdJpYAv2lH%2BZu4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwJQk%2FYx6vy%2F5%2BFUYACARCAO3Cq8%2Fj7s9vFULHi1DBuifPN319z26KjFcQzSgrBwaBjxl6ybunWS4o8QfvflRgCAcaLPs27ZZBPN7AzAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIsiy4G8b7bTRZrE23IvMYj%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI1wigqff2iCNop%2BldqnkVD05DJIPa3f2aJJVjsV%2BaZbUNREmKg0azGSB2RUenxNB6TmXsit1UfVZL%2BLEW%2FdSHPVi4%3D&product=jira&product=confluence)
 
-[Try in 60s](#try-pay-102) · [Control Plane](#verigate-control-plane) · [Workflow Sequence](#end-to-end-workflow) · [Architecture](#system-architecture) · [Rovo & MCP](#work-with-rovo-and-forge-mcp) · [Test on Jira](#test-on-jira) · [Run Locally](#run-locally) · [Judge Guide](DEMO_SETUP_AND_JUDGE_GUIDE.md)
+[Try in 60s](#try-pay-102) · [Control Plane](#verigate-control-plane) · [Workflow](#end-to-end-workflow) · [Architecture](#system-architecture) · [Visual Gallery](#diagram--visual-explorer-gallery) · [Rovo & MCP](#work-with-rovo-and-forge-mcp) · [Test on Jira](#test-on-jira) · [Run Locally](#run-locally) · [Judge Guide](DEMO_SETUP_AND_JUDGE_GUIDE.md)
 
 </div>
 
@@ -123,17 +123,69 @@ Open **Jira → Apps → VeriGate Control Plane** to access every governance sur
 
 ## End-to-end workflow
 
-Open the standalone viewer: [`docs/governance-sequence.html`](https://github.com/VedeshP/codegeist26/raw/refs/heads/main/docs/governance-sequence.html)
+### A. Sequence Diagram (Developer, Agent, Reviewer & Policy Drift)
+
+Standalone viewer: [`docs/governance-sequence.html`](docs/governance-sequence.html) · Raw SVG: [`docs/governance-sequence.svg`](docs/governance-sequence.svg)
 
 ![End-to-end sequence from policy discovery and fencing-token locking through AST blocking, remediation, independent Jira peer approval, and Confluence policy drift invalidation.](docs/governance-sequence.svg)
+
+### B. Artifact Lifecycle Swimlane (`cathrynlavery/diagram-design`)
+
+Strict complexity budget (**8 nodes · 8 edges · 2 callouts · 4px grid**) tracking `PAY-102` across four roles (`Engineer & Agent`, `VeriGate Engine`, `Peer Reviewer`, `Confluence Policy`).
+
+Standalone viewer: [`docs/review/diagram-design-swimlane.html`](docs/review/diagram-design-swimlane.html) · Raw SVG: [`docs/review/diagram-design-swimlane.svg`](docs/review/diagram-design-swimlane.svg)
+
+![PAY-102 artifact lifecycle swimlane across Engineer and Agent, VeriGate Engine, Peer Reviewer, and Confluence Policy.](docs/review/diagram-design-swimlane.svg)
+
+### C. Animated 8-Beat Governance Loop (`yokingma/flow-diagram-skill`)
+
+Anchored-actor blueprint with timed beats **1–8**. Open [`docs/review/flow-diagram-verigate.html`](docs/review/flow-diagram-verigate.html) locally for the interactive animated player (**Play/Pause, Step, Scrubber, 0.5×–2× speed**), or edit [`docs/review/flow-diagram-verigate.json`](docs/review/flow-diagram-verigate.json).
+
+![Anchored 8-node animated flow blueprint export illustrating beats 1 through 8 from MCP discovery through AST gating, 4-eyes approval, policy drift, and Forge Realtime refresh.](docs/review/flow-diagram-verigate.svg)
 
 ---
 
 ## System architecture
 
-Open the standalone viewer: [`docs/system-architecture.html`](https://github.com/VedeshP/codegeist26/raw/refs/heads/main/docs/system-architecture.html)
+### A. Runs on Atlassian Zero-Egress Architecture
+
+Standalone viewer: [`docs/system-architecture.html`](docs/system-architecture.html) · Raw SVG: [`docs/system-architecture.svg`](docs/system-architecture.svg)
 
 ![Zero-egress VeriGate system architecture showing all five surfaces, the Atlassian Forge runtime modules, Forge SQL (8 tables), Forge Realtime, Teamwork Graph, and native Jira/Confluence REST APIs.](docs/system-architecture.svg)
+
+### B. Pure Core Engine — Four Deterministic Algorithms (`cathrynlavery/diagram-design`)
+
+Strict complexity budget (**9 nodes · 10 edges · 2 callouts · 4px grid**) isolating `src/core/` with zero external I/O.
+
+Standalone viewer: [`docs/review/diagram-design-algorithms.html`](docs/review/diagram-design-algorithms.html) · Raw SVG: [`docs/review/diagram-design-algorithms.svg`](docs/review/diagram-design-algorithms.svg)
+
+![VeriGate pure core engine showing AST analyzer, Reverse-BFS drift, bounded impact scoring, FinTech Gate plus CQS, minimum-cut bottleneck solver, wave scheduler, and SHA-256 Merkle sealing.](docs/review/diagram-design-algorithms.svg)
+
+### C. Progressive-Disclosure Overview (`danshapiro/skill-flowchart`)
+
+Sparse **8-node onboarding map** across four semantic trust layers. Open [`docs/review/skill-flowchart-verigate.html`](docs/review/skill-flowchart-verigate.html) locally to **click any node** for nested components, exact file paths, notes, and syntax-highlighted source snippets (backed by [`docs/review/skill-flowchart-data.json`](docs/review/skill-flowchart-data.json)).
+
+![Sparse 8-node progressive-disclosure overview grouped by Surfaces and AI Clients, Gateways and Events, Pure Core Engine, and Persistence and Graph.](docs/review/skill-flowchart-overview.svg)
+
+---
+
+## Diagram & visual explorer gallery
+
+Open [`docs/review/index.html`](docs/review/index.html) locally in any browser for a single side-by-side comparison gallery across all three diagram skills.
+
+| Skill / Style | Diagram | Static SVG | Interactive Viewer | Source / Data |
+| --- | --- | --- | --- | --- |
+| **Diagram Design** *(editorial)* | Zero-egress Forge architecture | [`system-architecture.svg`](docs/system-architecture.svg) | [`system-architecture.html`](docs/system-architecture.html) | `manifest.yml` |
+| **Diagram Design** *(editorial)* | End-to-end sequence (`PAY-102`) | [`governance-sequence.svg`](docs/governance-sequence.svg) | [`governance-sequence.html`](docs/governance-sequence.html) | `src/rovo/actions.js` |
+| **Diagram Design** *(8n · 8e · 2c)* | `PAY-102` lifecycle swimlane | [`diagram-design-swimlane.svg`](docs/review/diagram-design-swimlane.svg) | [`diagram-design-swimlane.html`](docs/review/diagram-design-swimlane.html) | `src/core/walkthrough.js` |
+| **Diagram Design** *(9n · 10e · 2c)* | 4 core graph/opt algorithms | [`diagram-design-algorithms.svg`](docs/review/diagram-design-algorithms.svg) | [`diagram-design-algorithms.html`](docs/review/diagram-design-algorithms.html) | `src/core/graphAlgorithms.js` |
+| **Flow Diagram Skill** *(animated)* | 8-beat anchored actor loop | [`flow-diagram-verigate.svg`](docs/review/flow-diagram-verigate.svg) | [`flow-diagram-verigate.html`](docs/review/flow-diagram-verigate.html) | [`flow-diagram-verigate.json`](docs/review/flow-diagram-verigate.json) |
+| **Skill Flowchart** *(drilldown)* | 8-node layered explorer | [`skill-flowchart-overview.svg`](docs/review/skill-flowchart-overview.svg) | [`skill-flowchart-verigate.html`](docs/review/skill-flowchart-verigate.html) | [`skill-flowchart-data.json`](docs/review/skill-flowchart-data.json) |
+| **Walkthrough** *(reproducible)* | `PAY-102` decision map & 6 stages | [`decision-flow.svg`](docs/decision-flow.svg) · [`pay-102.svg`](docs/pay-102.svg) | [`decision-flow.html`](docs/decision-flow.html) · [`pay-102.html`](docs/pay-102.html) | [`build-walkthrough.mjs`](docs/build-walkthrough.mjs) |
+
+---
+
+## Forge modules & source map
 
 Every declared module in [`manifest.yml`](manifest.yml) runs on Atlassian Forge (`nodejs26.x`, `arm64`, `256 MB`):
 

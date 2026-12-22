@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" role="img" aria-labelledby="dd-swim-t dd-swim-d" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
+  <title id="dd-swim-t">VeriGate PAY-102 Artifact Lifecycle Swimlane</title>
+  <desc id="dd-swim-d">Horizontal four-lane swimlane tracking PAY-102 across Engineer and Agent, VeriGate Forge Engine, Peer Reviewer, and Confluence Policy. Strict Diagram Design budget: 8 nodes, 8 arrows, 2 callouts.</desc>
+  <defs>
+    <marker id="dd-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#625e56"/>
+    </marker>
+    <marker id="dd-acc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#b34118"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="760" fill="#faf8f2"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="40" font-size="13" font-weight="600" letter-spacing="2" fill="#272622">DIAGRAM DESIGN   /   09 SWIMLANE   /   PAY-102 LIFECYCLE</text>
+  <text x="1240" y="40" font-size="12" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">8 nodes · 8 edges · 2 callouts</text>
+  <path d="M40 56H1240" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="40" y="100" font-size="38" font-family="'Instrument Serif', Georgia, serif" fill="#272622">What happens to one payment change across four roles.</text>
+
+  <!-- 4 Horizontal Swimlanes (h=128 each, x=40..1240, y=132..644) -->
+  <!-- Lane 1: Engineer + AI Agent -->
+  <rect x="40" y="132" width="1200" height="128" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <rect x="40" y="132" width="184" height="128" fill="#f3efe6" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="176" font-size="10" font-weight="600" letter-spacing="1.8" fill="#625e56">ACTOR 01</text>
+  <text x="60" y="200" font-size="16" font-weight="600" fill="#272622">Engineer &amp; Agent</text>
+  <text x="60" y="220" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">OpenCode · rovo:mcp</text>
+
+  <!-- Lane 2: VeriGate Forge Engine -->
+  <rect x="40" y="260" width="1200" height="128" fill="#f7f4ed" stroke="#c9c4b9" stroke-width="1"/>
+  <rect x="40" y="260" width="184" height="128" fill="#eeebe4" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="304" font-size="10" font-weight="600" letter-spacing="1.8" fill="#625e56">ACTOR 02</text>
+  <text x="60" y="328" font-size="16" font-weight="600" fill="#272622">VeriGate Engine</text>
+  <text x="60" y="348" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">AST · SQL · Merkle</text>
+
+  <!-- Lane 3: Peer Reviewer -->
+  <rect x="40" y="388" width="1200" height="128" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <rect x="40" y="388" width="184" height="128" fill="#f3efe6" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="432" font-size="10" font-weight="600" letter-spacing="1.8" fill="#625e56">ACTOR 03</text>
+  <text x="60" y="456" font-size="16" font-weight="600" fill="#272622">Peer Reviewer</text>
+  <text x="60" y="476" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">Jira issue panel</text>
+
+  <!-- Lane 4: Confluence Policy -->
+  <rect x="40" y="516" width="1200" height="128" fill="#f7f4ed" stroke="#c9c4b9" stroke-width="1"/>
+  <rect x="40" y="516" width="184" height="128" fill="#fce6d7" stroke="#b34118" stroke-width="1"/>
+  <text x="60" y="560" font-size="10" font-weight="600" letter-spacing="1.8" fill="#a33a15">ACTOR 04</text>
+  <text x="60" y="584" font-size="16" font-weight="600" fill="#b34118">Confluence Policy</text>
+  <text x="60" y="604" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">contentBylineItem</text>
+
+  <!-- Subtle column phase guides -->
+  <g stroke="#e0dbd0" stroke-width="1" stroke-dasharray="4 4">
+    <path d="M408 132V644"/>
+    <path d="M604 132V644"/>
+    <path d="M800 132V644"/>
+    <path d="M996 132V644"/>
+  </g>
+
+  <!-- 8 Nodes (max 9 budget!) w=164, h=76, rx=4 -->
+  <!-- N1: Lane 1, Col 1 -->
+  <rect x="240" y="156" width="152" height="76" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="316" y="184" font-size="13" font-weight="600" text-anchor="middle">1 · Discover &amp; Lock</text>
+  <text x="316" y="204" font-size="11" text-anchor="middle" fill="#625e56">Lease SVC-PAYMENTS</text>
+  <text x="316" y="220" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">fencingToken #N</text>
+
+  <!-- N2: Lane 2, Col 2 -->
+  <rect x="424" y="284" width="164" height="76" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="506" y="312" font-size="13" font-weight="600" text-anchor="middle">2 · AST Scan Block</text>
+  <text x="506" y="332" font-size="11" text-anchor="middle" fill="#625e56">Raw PAN + crypto-js</text>
+  <text x="506" y="348" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#b34118">v3 · BLOCKED</text>
+
+  <!-- N3: Lane 1, Col 3 -->
+  <rect x="620" y="156" width="164" height="76" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="702" y="184" font-size="13" font-weight="600" text-anchor="middle">3 · Fix &amp; Resubmit</text>
+  <text x="702" y="204" font-size="11" text-anchor="middle" fill="#625e56">maskPan · idempotency</text>
+  <text x="702" y="220" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">npm test (2/2)</text>
+
+  <!-- N4: Lane 2, Col 3 -->
+  <rect x="620" y="284" width="164" height="76" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="702" y="312" font-size="13" font-weight="600" text-anchor="middle">4 · Seal Provenance</text>
+  <text x="702" y="332" font-size="11" text-anchor="middle" fill="#625e56">SHA-256 + Merkle root</text>
+  <text x="702" y="348" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">v3 · HOLD</text>
+
+  <!-- N5: Lane 3, Col 4 -->
+  <rect x="816" y="412" width="164" height="76" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="898" y="440" font-size="13" font-weight="600" text-anchor="middle">5 · 4-Eyes Approval</text>
+  <text x="898" y="460" font-size="11" text-anchor="middle" fill="#625e56">author ≠ reviewer</text>
+  <text x="898" y="476" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">v3 · PASS</text>
+
+  <!-- N6: Lane 4, Col 5 (FOCAL ACCENT!) -->
+  <rect x="1012" y="540" width="208" height="76" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1.5"/>
+  <text x="1116" y="568" font-size="13" font-weight="600" text-anchor="middle" fill="#b34118">6 · Policy Edited (v3 → v4)</text>
+  <text x="1116" y="588" font-size="11" text-anchor="middle" fill="#272622">Confluence event → 900s queue</text>
+  <text x="1116" y="604" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">Reverse-BFS Drift</text>
+
+  <!-- N7: Lane 2, Col 5 (Invalidated!) -->
+  <rect x="1012" y="284" width="208" height="76" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1.25"/>
+  <text x="1116" y="312" font-size="13" font-weight="600" text-anchor="middle" fill="#b34118">7 · Review Expired</text>
+  <text x="1116" y="332" font-size="11" text-anchor="middle" fill="#272622">Same code, new fingerprint</text>
+  <text x="1116" y="348" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">v4 · HOLD (STALE)</text>
+
+  <!-- N8: Lane 3, Col 5 (Renew) -->
+  <rect x="1012" y="412" width="208" height="76" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="1116" y="440" font-size="13" font-weight="600" text-anchor="middle">8 · Renew Review</text>
+  <text x="1116" y="460" font-size="11" text-anchor="middle" fill="#625e56">Recheck + confirm v4</text>
+  <text x="1116" y="476" font-size="10" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">v4 · PASS</text>
+
+  <!-- 8 Arrows (strict <=12 budget!) -->
+  <g fill="none" stroke="#625e56" stroke-width="1.25" marker-end="url(#dd-arr)">
+    <!-- 1 -> 2 -->
+    <path d="M392 194H412V322H420"/>
+    <!-- 2 -> 3 -->
+    <path d="M588 322H600V194H616"/>
+    <!-- 3 -> 4 -->
+    <path d="M702 232V280"/>
+    <!-- 4 -> 5 -->
+    <path d="M784 322H898V408"/>
+    <!-- 5 -> 6 (dashed watch) -->
+    <path d="M980 450H996V578H1008" stroke-dasharray="5 3"/>
+    <!-- 7 -> 8 -->
+    <path d="M1116 360V408"/>
+  </g>
+  <!-- Focal Accent Arrow: 6 -> 7 (policy invalidates prior approval) -->
+  <path d="M1012 578H1004V322H1008" fill="none" stroke="#b34118" stroke-width="1.75" marker-end="url(#dd-acc)"/>
+  <!-- Optional loop hint from 8 -> release -->
+  <path d="M1116 488V504" fill="none" stroke="#625e56" stroke-width="1"/>
+
+  <!-- 2 Annotation Callouts (strict <=2 budget!) -->
+  <g>
+    <rect x="424" y="416" width="248" height="44" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="440" y="436" font-size="11" font-weight="600" fill="#272622">Callout 01 · No self-approval</text>
+    <text x="440" y="452" font-size="10" fill="#625e56">AGENT-DISCREPANCY overrides false flags.</text>
+  </g>
+  <g>
+    <rect x="424" y="544" width="320" height="44" rx="4" fill="#faf8f2" stroke="#b34118" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="440" y="564" font-size="11" font-weight="600" fill="#b34118">Callout 02 · Code digest unchanged</text>
+    <text x="440" y="580" font-size="10" fill="#625e56">cf7ea997bae8 stays fixed; artifactVersion rotates.</text>
+  </g>
+
+  <!-- Footer -->
+  <path d="M40 680H1240" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="40" y="712" font-size="13" fill="#625e56">Style: cathrynlavery/diagram-design · Strictly enforces ≤9 nodes, ≤12 edges, ≤2 callouts, 4px grid, and 1 accent color.</text>
+  <text x="1240" y="712" font-size="12" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">VeriGate · PAY-102</text>
+</svg>

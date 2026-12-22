@@ -1,0 +1,132 @@
+{
+  "schema": "flow-diagram-skill/v1",
+  "title": "VeriGate End-to-End Governance Flow (PAY-102)",
+  "description": "Declarative semantic diagram document and timed Layout Plan anchored across 6 real VeriGate actors inside Atlassian Forge.",
+  "layoutPlan": {
+    "strategy": "anchored-actors-horizontal",
+    "canvas": { "width": 1240, "height": 540 },
+    "nodeSize": { "width": 168, "height": 76 },
+    "groups": [
+      { "id": "clients", "label": "Clients & Humans", "nodeIds": ["agent", "peer"], "color": "#2563eb" },
+      { "id": "forge", "label": "Atlassian Forge (Zero Egress)", "nodeIds": ["mcp", "ast", "sql", "conf"], "color": "#0f766e" }
+    ]
+  },
+  "nodes": [
+    { "id": "agent", "label": "OpenCode / Rovo", "sublabel": "AI Client + Engineer", "x": 40, "y": 132, "role": "actor" },
+    { "id": "mcp", "label": "Forge MCP Gateway", "sublabel": "rovo:mcp (4 actions)", "x": 276, "y": 132, "role": "gateway" },
+    { "id": "ast", "label": "AST & Readiness", "sublabel": "@babel/parser · CQS", "x": 524, "y": 132, "role": "engine" },
+    { "id": "sql", "label": "Forge SQL Ledger", "sublabel": "8 tables · Merkle root", "x": 772, "y": 132, "role": "store" },
+    { "id": "peer", "label": "Peer Reviewer", "sublabel": "Jira Issue Panel", "x": 772, "y": 332, "role": "actor" },
+    { "id": "conf", "label": "Confluence ADR", "sublabel": "Policy page + Byline", "x": 524, "y": 332, "role": "source" },
+    { "id": "queue", "label": "Async Event Queue", "sublabel": "900s Drift Worker", "x": 276, "y": 332, "role": "worker" },
+    { "id": "rt", "label": "Forge Realtime", "sublabel": "verigate-live-events", "x": 40, "y": 332, "role": "bus" }
+  ],
+  "edges": [
+    { "id": "e1", "from": "agent", "to": "mcp", "label": "1. discover / lock" },
+    { "id": "e2", "from": "mcp", "to": "ast", "label": "2. submit webhook.js" },
+    { "id": "e3", "from": "ast", "to": "sql", "label": "3. seal entry + root" },
+    { "id": "e4", "from": "peer", "to": "sql", "label": "4. 4-eyes approve" },
+    { "id": "e5", "from": "conf", "to": "queue", "label": "5. policy v3 → v4" },
+    { "id": "e6", "from": "queue", "to": "ast", "label": "6. Reverse-BFS drift" },
+    { "id": "e7", "from": "queue", "to": "rt", "label": "7. broadcast refresh" },
+    { "id": "e8", "from": "rt", "to": "agent", "label": "8. HOLD (STALE)" }
+  ],
+  "beats": [
+    {
+      "step": 1,
+      "title": "Discover policies & acquire lock",
+      "edgeId": "e1",
+      "from": "agent",
+      "to": "mcp",
+      "durationMs": 2200,
+      "status": "ACTIVE",
+      "badge": "vg-discover-policies · vg-acquire-lock",
+      "source": "src/rovo/actions.js",
+      "detail": "Fetches active FinTech rules, Jira AC, Teamwork Graph assignments (requestTeamworkGraph), and reserves SVC-PAYMENTS with a 900s lease and monotonic fencingToken. A second agent collides cleanly."
+    },
+    {
+      "step": 2,
+      "title": "Static AST scan catches hidden violations",
+      "edgeId": "e2",
+      "from": "mcp",
+      "to": "ast",
+      "durationMs": 2400,
+      "status": "BLOCKED",
+      "badge": "PCI-4.0-LOG · PCI-4.0-DEP · AGENT-DISCREPANCY",
+      "source": "src/core/codeAnalyzer.js",
+      "detail": "Even when npm test passes (2/2), @babel/parser flags raw event.pan in console.info (line 11), banned crypto-js in package.json, and dishonest maskingVerified flags. Engineer fixes code & re-submits."
+    },
+    {
+      "step": 3,
+      "title": "Seal hash-chained provenance entry",
+      "edgeId": "e3",
+      "from": "ast",
+      "to": "sql",
+      "durationMs": 2200,
+      "status": "HOLD",
+      "badge": "SHA-256 Chain + Binary Merkle Root",
+      "source": "src/core/provenance.js · src/db/migrations.js",
+      "detail": "Code rules pass (maskPan + idempotencyKey .has/.set). Decision digests, file paths, and findings (never raw source) seal into provenance_ledger + ledger_head, syncing an audit doc to Teamwork Graph if connected."
+    },
+    {
+      "step": 4,
+      "title": "Independent 4-eyes peer approval in Jira",
+      "edgeId": "e4",
+      "from": "peer",
+      "to": "sql",
+      "durationMs": 2300,
+      "status": "PASS",
+      "badge": "SOC2-CC8.1-4EYES · author ≠ reviewer",
+      "source": "src/core/concurrency.js",
+      "detail": "A different Jira editor inspects the test results and clicks Confirm tests and approve in the Jira Issue Panel. Optimistic etag concurrency pins approval to exact artifactVersion a156cc88d8d5 → PASS."
+    },
+    {
+      "step": 5,
+      "title": "Confluence policy updated (v3 → v4)",
+      "edgeId": "e5",
+      "from": "conf",
+      "to": "queue",
+      "durationMs": 2200,
+      "status": "DRIFT",
+      "badge": "avi:confluence:updated:page",
+      "source": "src/triggers/productEvents.js",
+      "detail": "Policy owner edits the linked Confluence ADR page. Forge emits avi:confluence:updated:page and enqueues PROPAGATE_PAGE_DRIFT into verigate-governance-queue (900s consumer)."
+    },
+    {
+      "step": 6,
+      "title": "Reverse-BFS marks downstream work STALE",
+      "edgeId": "e6",
+      "from": "queue",
+      "to": "ast",
+      "durationMs": 2400,
+      "status": "DRIFT",
+      "badge": "propagateContextDrift() · DRIFT_DETECTED",
+      "source": "src/workers/governanceWorker.js · src/core/graphAlgorithms.js",
+      "detail": "Algorithm 1A walks reverse dependency edges from CONF-<pageId> to PAY-102. Code digest cf7ea997bae8 stays identical, yet artifactVersion rotates to be7f3931dee2 — invalidating the v3 peer approval."
+    },
+    {
+      "step": 7,
+      "title": "Realtime refresh broadcast across Jira UI",
+      "edgeId": "e7",
+      "from": "queue",
+      "to": "rt",
+      "durationMs": 2000,
+      "status": "EVENT",
+      "badge": "publishGlobal('verigate-live-events')",
+      "source": "src/db/concurrencyRepository.js",
+      "detail": "Lightweight WebSocket signal (eventType + timestamp only, no sensitive issue payloads) notifies open Jira and Confluence panels to reload authorized state."
+    },
+    {
+      "step": 8,
+      "title": "Team sees HOLD until v4 re-review",
+      "edgeId": "e8",
+      "from": "rt",
+      "to": "agent",
+      "durationMs": 2200,
+      "status": "HOLD",
+      "badge": "Recheck v4 → Renew 4-eyes → PASS",
+      "source": "src/core/readiness.js",
+      "detail": "Both the Control Plane and AI agents immediately see HOLD (STALE). Rechecking the same code produces fe8cbedf4106; renewing independent review in Jira restores PASS for policy v4."
+    }
+  ]
+}

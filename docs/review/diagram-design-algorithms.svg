@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" role="img" aria-labelledby="dd-alg-t dd-alg-d" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
+  <title id="dd-alg-t">VeriGate Core Engine — Four Graph and Optimization Algorithms</title>
+  <desc id="dd-alg-d">Pure deterministic VeriGate engine inside Atlassian Forge showing AST parsing, Reverse-BFS drift, impact scoring, FinTech Gate plus CQS, minimum-cut bottleneck solver, conflict-graph wave scheduler, and SHA-256 Merkle sealing. Strict Diagram Design budget: 9 nodes, 10 edges, 2 callouts.</desc>
+  <defs>
+    <marker id="alg-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#625e56"/>
+    </marker>
+    <marker id="alg-acc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#b34118"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="760" fill="#faf8f2"/>
+
+  <!-- Editorial Header -->
+  <text x="40" y="40" font-size="13" font-weight="600" letter-spacing="2" fill="#272622">DIAGRAM DESIGN   /   01 ARCHITECTURE   /   PURE ENGINE</text>
+  <text x="1240" y="40" font-size="12" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">9 nodes · 10 edges · 2 callouts</text>
+  <path d="M40 56H1240" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="40" y="100" font-size="38" font-family="'Instrument Serif', Georgia, serif" fill="#272622">Four deterministic algorithms power every verdict.</text>
+
+  <!-- Stage Labels -->
+  <text x="40" y="148" font-size="11" font-weight="600" letter-spacing="1.8" fill="#625e56">INPUTS</text>
+  <text x="360" y="148" font-size="11" font-weight="600" letter-spacing="1.8" fill="#625e56">GRAPH &amp; GATE SOLVERS</text>
+  <text x="920" y="148" font-size="11" font-weight="600" letter-spacing="1.8" fill="#625e56">RELEASE &amp; AUDIT OUTPUTS</text>
+
+  <!-- Containment frame for pure src/core modules -->
+  <rect x="336" y="164" width="544" height="444" rx="8" fill="#f5f2ea" stroke="#c9c4b9" stroke-width="1" stroke-dasharray="6 4"/>
+  <text x="356" y="188" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">src/core/ · Zero external I/O · Pure functions</text>
+
+  <!-- 9 Nodes (strictly <= 9!) -->
+  <!-- N1: Inputs - Code & Manifest -->
+  <rect x="40" y="196" width="248" height="100" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="228" font-size="16" font-weight="600">AST Code Analyzer</text>
+  <text x="60" y="250" font-size="12" fill="#625e56">JS/TS logs, imports &amp; replay guards</text>
+  <text x="60" y="274" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">@babel/parser · 7.29.21</text>
+
+  <!-- N2: Inputs - Confluence & Jira Graph -->
+  <rect x="40" y="340" width="248" height="100" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="372" font-size="16" font-weight="600">Dependency Snapshot</text>
+  <text x="60" y="394" font-size="12" fill="#625e56">Issues, ADRs, incidents &amp; locks</text>
+  <text x="60" y="418" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">artifact_nodes · edges</text>
+
+  <!-- N3: Inputs - 5 FinTech Policies -->
+  <rect x="40" y="484" width="248" height="100" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="60" y="516" font-size="16" font-weight="600">Policy Pack &amp; Quorum</text>
+  <text x="60" y="538" font-size="12" fill="#625e56">5 rules + version-pinned approvals</text>
+  <text x="60" y="562" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">fintechPolicies.js</text>
+
+  <!-- N4: Alg 1A Reverse-BFS Drift -->
+  <rect x="360" y="204" width="232" height="108" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="380" y="232" font-size="10" font-weight="600" letter-spacing="1.4" fill="#625e56">ALGORITHM 1A</text>
+  <text x="380" y="256" font-size="15" font-weight="600">Incremental Drift</text>
+  <text x="380" y="276" font-size="12" fill="#625e56">Reverse-BFS · decay 0.75</text>
+  <text x="380" y="298" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">propagateContextDrift()</text>
+
+  <!-- N5: Alg 1B Bounded Impact -->
+  <rect x="624" y="204" width="232" height="108" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="644" y="232" font-size="10" font-weight="600" letter-spacing="1.4" fill="#625e56">ALGORITHM 1B</text>
+  <text x="644" y="256" font-size="15" font-weight="600">Dependency Impact</text>
+  <text x="644" y="276" font-size="12" fill="#625e56">BFS depth ≤3 · lock boost</text>
+  <text x="644" y="298" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">computeDependencyImpact()</text>
+
+  <!-- N6: Alg 2 FinTech Gate + CQS (FOCAL ACCENT!) -->
+  <rect x="360" y="348" width="496" height="112" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1.5"/>
+  <text x="380" y="376" font-size="10" font-weight="600" letter-spacing="1.4" fill="#a33a15">ALGORITHM 2 · FOCAL DECISION</text>
+  <text x="380" y="402" font-size="17" font-weight="600" fill="#b34118">FinTech Gate &amp; Context Quality Score</text>
+  <text x="380" y="424" font-size="12" fill="#272622">CQS = 40 completeness + 35 connectedness + 25 freshness · BLOCKED &gt; HOLD &gt; PASS</text>
+  <text x="380" y="446" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">evaluateFinTechGate() + readiness() → artifactVersion</text>
+
+  <!-- N7: Alg 3 Minimum-Cut Bottleneck -->
+  <rect x="360" y="492" width="232" height="96" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="380" y="518" font-size="10" font-weight="600" letter-spacing="1.4" fill="#625e56">ALGORITHM 3</text>
+  <text x="380" y="540" font-size="15" font-weight="600">Bottleneck Solver</text>
+  <text x="380" y="560" font-size="12" fill="#625e56">Greedy hitting-set triage</text>
+  <text x="380" y="578" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">solveBottleneckEvidence()</text>
+
+  <!-- N8: Alg 4 Release Wave Scheduler -->
+  <rect x="624" y="492" width="232" height="96" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1"/>
+  <text x="644" y="518" font-size="10" font-weight="600" letter-spacing="1.4" fill="#625e56">ALGORITHM 4</text>
+  <text x="644" y="540" font-size="15" font-weight="600">Wave Scheduler</text>
+  <text x="644" y="560" font-size="12" fill="#625e56">Topo sort + coloring (160)</text>
+  <text x="644" y="578" font-size="10" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">scheduleReleaseWaves()</text>
+
+  <!-- N9: Output - Tamper-Evident Ledger -->
+  <rect x="920" y="324" width="320" height="160" rx="4" fill="#faf8f2" stroke="#272622" stroke-width="1.25"/>
+  <text x="944" y="356" font-size="10" font-weight="600" letter-spacing="1.4" fill="#625e56">IMMUTABLE AUDIT RECORD</text>
+  <text x="944" y="384" font-size="17" font-weight="600">SHA-256 Chain + Merkle</text>
+  <text x="944" y="408" font-size="12" fill="#625e56">O(log n) inclusion proofs</text>
+  <text x="944" y="432" font-size="12" fill="#625e56">No raw source stored in ledger</text>
+  <text x="944" y="460" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">provenance.js · ledger_head</text>
+
+  <!-- 10 Edges (strictly <= 12!) -->
+  <g fill="none" stroke="#625e56" stroke-width="1.25" marker-end="url(#alg-arr)">
+    <!-- Code -> Gate -->
+    <path d="M288 244H312V376H356"/>
+    <!-- Graph -> Alg 1A -->
+    <path d="M288 380H324V256H356"/>
+    <!-- Graph -> Alg 1B (over top) -->
+    <path d="M592 256H620"/>
+    <!-- Policies -> Gate -->
+    <path d="M288 532H316V436H356"/>
+    <!-- Alg 1A -> Gate -->
+    <path d="M476 312V344"/>
+    <!-- Alg 1B -> Gate -->
+    <path d="M740 312V344"/>
+    <!-- Gate -> Alg 3 -->
+    <path d="M476 460V488"/>
+    <!-- Gate -> Alg 4 -->
+    <path d="M740 460V488"/>
+    <!-- Alg 4 -> Output -->
+    <path d="M856 540H896V436H916"/>
+  </g>
+  <!-- Focal Edge: Gate -> Merkle Ledger -->
+  <path d="M856 404H916" fill="none" stroke="#b34118" stroke-width="1.75" marker-end="url(#alg-acc)"/>
+
+  <!-- 2 Callouts (strictly <= 2!) -->
+  <rect x="920" y="204" width="320" height="80" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="940" y="232" font-size="11" font-weight="600" fill="#272622">Callout 01 · High CQS ≠ PASS</text>
+  <text x="940" y="252" font-size="11" fill="#625e56">A 95/100 context score never overrides</text>
+  <text x="940" y="268" font-size="11" fill="#625e56">a CRITICAL PCI-4.0-LOG or DEP finding.</text>
+
+  <rect x="920" y="520" width="320" height="80" rx="4" fill="#faf8f2" stroke="#b34118" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="940" y="548" font-size="11" font-weight="600" fill="#b34118">Callout 02 · Safe Wave Deferral</text>
+  <text x="940" y="568" font-size="11" fill="#625e56">PASS items with blocked, held, or cyclic</text>
+  <text x="940" y="584" font-size="11" fill="#625e56">prerequisites stay out of release waves.</text>
+
+  <!-- Footer -->
+  <path d="M40 680H1240" stroke="#c9c4b9" stroke-width="1"/>
+  <text x="40" y="712" font-size="13" fill="#625e56">Style: cathrynlavery/diagram-design · Strictly enforces ≤9 nodes, ≤12 edges, ≤2 callouts, 4px grid, and 1 accent color.</text>
+  <text x="1240" y="712" font-size="12" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">src/core/graphAlgorithms.js</text>
+</svg>

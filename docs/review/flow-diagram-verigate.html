@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Flow Diagram Skill · VeriGate Interactive Player</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f172a;color:#e2e8f0;font:14px/1.5 Inter,'Segoe UI',Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid #1e293b;gap:12px;flex-wrap:wrap}
+  header h1{margin:0;font-size:17px;font-weight:600;color:#f8fafc}
+  header a{color:#38bdf8;text-decoration:none;font-size:13px}
+  .workspace{display:grid;grid-template-columns:1fr 340px;gap:16px;padding:16px 24px;flex:1;align-items:start}
+  @media(max-width:980px){.workspace{grid-template-columns:1fr}}
+  .stage{background:#f8fafc;border-radius:12px;overflow:hidden;border:1px solid #334155}
+  svg{width:100%;height:auto;display:block}
+  .node rect{transition:filter .25s,stroke-width .25s,transform .25s}
+  .node.active rect{stroke-width:3;filter:drop-shadow(0 0 10px rgba(15,118,110,.45))}
+  .node.dim{opacity:.42}
+  .edge{transition:opacity .25s,stroke-width .25s}
+  .edge.dim{opacity:.22}
+  .edge.active{stroke-width:3.5}
+  @keyframes dash{to{stroke-dashoffset:-28}}
+  .edge.active.anim{stroke-dasharray:10 4;animation:dash .8s linear infinite}
+  .packet{pointer-events:none}
+  .panel{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font:600 11px/1.4 Consolas,monospace;letter-spacing:.3px}
+  .st-ACTIVE{background:#dbeafe;color:#1e40af}.st-BLOCKED{background:#fee2e2;color:#991b1b}
+  .st-HOLD{background:#fef3c7;color:#92400e}.st-PASS{background:#dcfce7;color:#166534}
+  .st-DRIFT{background:#ffedd5;color:#9a3412}.st-EVENT{background:#e0f2fe;color:#075985}
+  .panel h2{margin:4px 0 0;font-size:18px;color:#f8fafc}
+  .meta{font:12px Consolas,monospace;color:#94a3b8}
+  .detail{color:#cbd5e1;font-size:13.5px;margin:0}
+  .beats{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+  .beat-btn{text-align:left;background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:8px 10px;border-radius:8px;cursor:pointer;font:12.5px/1.3 Inter,'Segoe UI',Arial,sans-serif;display:flex;gap:8px;align-items:center}
+  .beat-btn:hover{border-color:#38bdf8}
+  .beat-btn.current{border-color:#2dd4bf;background:#134e4a33;color:#f8fafc;font-weight:600}
+  .beat-num{min-width:20px;height:20px;border-radius:50%;background:#334155;display:inline-flex;align-items:center;justify-content:center;font:700 11px Consolas,monospace;color:#f8fafc}
+  .beat-btn.current .beat-num{background:#14b8a6;color:#0f172a}
+  .controls{display:flex;align-items:center;gap:10px;padding:12px 24px 20px;flex-wrap:wrap}
+  button.ctrl{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:8px 14px;border-radius:8px;cursor:pointer;font:600 13px Inter,'Segoe UI',Arial,sans-serif}
+  button.ctrl.primary{background:#0d9488;border-color:#14b8a6}
+  button.ctrl:hover{filter:brightness(1.12)}
+  input[type=range]{flex:1;min-width:160px;accent-color:#14b8a6}
+  select{background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:8px;font:13px Inter,'Segoe UI',Arial,sans-serif}
+  .hint{color:#94a3b8;font-size:12px;margin-left:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>VeriGate · Animated Flow Diagram Player <span style="font-weight:400;color:#94a3b8;font-size:13px">(yokingma/flow-diagram-skill style)</span></h1>
+  <div><a href="flow-diagram-verigate.json">JSON Layout Plan</a> · <a href="flow-diagram-verigate.svg">Static SVG</a> · <a href="index.html">← Review gallery</a></div>
+</header>
+<div class="workspace">
+  <div class="stage">
+    <svg id="canvas" viewBox="0 0 1100 440" xmlns="http://www.w3.org/2000/svg" font-family="Inter,'Segoe UI',Arial,sans-serif">
+      <defs>
+        <marker id="pa" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569"/></marker>
+        <marker id="pa-on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#0f766e"/></marker>
+      </defs>
+      <rect width="1100" height="440" fill="#f8fafc"/>
+      <rect x="240" y="64" width="824" height="332" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.25" stroke-dasharray="6 4"/>
+      <text x="260" y="88" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="1">ATLASSIAN FORGE RUNTIME · ZERO EGRESS</text>
+      <g id="edges"></g>
+      <g id="nodes"></g>
+      <circle id="packet" class="packet" r="8" fill="#0f766e" stroke="#ffffff" stroke-width="2.5" opacity="0"/>
+    </svg>
+  </div>
+  <aside class="panel">
+    <div>
+      <span id="statusBadge" class="badge st-ACTIVE">ACTIVE</span>
+      <h2 id="beatTitle">Beat 1</h2>
+      <div id="beatBadge" class="meta" style="margin-top:6px"></div>
+      <div id="beatSource" class="meta" style="color:#5eead4;margin-top:2px"></div>
+    </div>
+    <p id="beatDetail" class="detail"></p>
+    <div style="border-top:1px solid #334155;padding-top:10px">
+      <div class="meta" style="margin-bottom:8px">TIMELINE BEATS (click any step)</div>
+      <div id="beatList" class="beats"></div>
+    </div>
+  </aside>
+</div>
+<div class="controls">
+  <button id="prev" class="ctrl">◀ Prev</button>
+  <button id="play" class="ctrl primary">❚❚ Pause</button>
+  <button id="next" class="ctrl">Next ▶</button>
+  <input id="scrub" type="range" min="0" max="7" value="0" step="1" aria-label="Beat timeline">
+  <select id="speed" aria-label="Playback speed">
+    <option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option>
+    <option value="1.5">1.5×</option>
+    <option value="2">2×</option>
+  </select>
+  <span id="counter" class="hint">Beat 1 / 8 · Space to toggle</span>
+</div>
+<script>
+const NODES = [
+  { id:'agent', label:'OpenCode / Rovo', sub:'AI Client + Engineer', x:36, y:120, bg:'#eff6ff', bd:'#2563eb', fg:'#1e3a8a' },
+  { id:'mcp', label:'Forge MCP', sub:'rovo:mcp · 4 tools', x:276, y:120, bg:'#f0fdfa', bd:'#0f766e', fg:'#134e4a' },
+  { id:'ast', label:'AST & Readiness', sub:'@babel/parser · CQS', x:524, y:120, bg:'#fef2f2', bd:'#dc2626', fg:'#7f1d1d' },
+  { id:'sql', label:'Forge SQL Ledger', sub:'8 tables · Merkle', x:772, y:120, bg:'#f0fdf4', bd:'#16a34a', fg:'#14532d' },
+  { id:'peer', label:'Peer Reviewer', sub:'Jira Issue Panel', x:772, y:292, bg:'#eff6ff', bd:'#2563eb', fg:'#1e3a8a' },
+  { id:'conf', label:'Confluence ADR', sub:'page v3 → v4', x:524, y:292, bg:'#fffbeb', bd:'#d97706', fg:'#78350f' },
+  { id:'queue', label:'Async Worker', sub:'900s queue', x:276, y:292, bg:'#fffbeb', bd:'#d97706', fg:'#78350f' },
+  { id:'rt', label:'Forge Realtime', sub:'verigate-live-events', x:36, y:292, bg:'#f0f9ff', bd:'#0284c7', fg:'#0c4a6e' }
+];
+const EDGES = [
+  { id:'e1', from:'agent', to:'mcp', d:'M204 159H276', label:'discover / lock', lx:240, ly:146 },
+  { id:'e2', from:'mcp', to:'ast', d:'M448 159H524', label:'AST scan', lx:486, ly:146 },
+  { id:'e3', from:'ast', to:'sql', d:'M696 159H772', label:'seal root', lx:734, ly:146 },
+  { id:'e4', from:'peer', to:'sql', d:'M858 292V198', label:'4-eyes OK', lx:900, ly:248 },
+  { id:'e5', from:'conf', to:'queue', d:'M524 331H448', label:'v3 → v4', lx:486, ly:320 },
+  { id:'e6', from:'queue', to:'ast', d:'M412 292L564 198', label:'Reverse-BFS', lx:516, ly:256 },
+  { id:'e7', from:'queue', to:'rt', d:'M276 331H204', label:'broadcast', lx:240, ly:320 },
+  { id:'e8', from:'rt', to:'agent', d:'M120 292V198', label:'HOLD (STALE)', lx:168, ly:248 }
+];
+const BEATS = [
+  { title:'Discover policies & acquire lock', edge:'e1', status:'ACTIVE', badge:'vg-discover-policies · vg-acquire-lock', source:'src/rovo/actions.js', ms:2600, detail:'Retrieves active FinTech policies, Jira AC, Teamwork Graph assignments (requestTeamworkGraph), and reserves SVC-PAYMENTS with a 900s lease and monotonic fencingToken. Conflicting agents collide cleanly.' },
+  { title:'Static AST scan catches hidden violations', edge:'e2', status:'BLOCKED', badge:'PCI-4.0-LOG · PCI-4.0-DEP · AGENT-DISCREPANCY', source:'src/core/codeAnalyzer.js', ms:2800, detail:'Even when functional tests pass (2/2), @babel/parser flags raw event.pan in console.info (line 11), banned crypto-js in package.json, and false maskingVerified flags. Engineer fixes and re-submits.' },
+  { title:'Seal hash-chained provenance entry', edge:'e3', status:'HOLD', badge:'SHA-256 Chain + Binary Merkle Root', source:'src/core/provenance.js · src/db/migrations.js', ms:2600, detail:'Fixed code passes static rules (maskPan + idempotencyKey .has/.set). Digests and derived findings (never raw source) seal into provenance_ledger + ledger_head; publishes summary doc to Teamwork Graph if connected.' },
+  { title:'Independent 4-eyes peer approval in Jira', edge:'e4', status:'PASS', badge:'SOC2-CC8.1-4EYES · author ≠ reviewer', source:'src/core/concurrency.js', ms:2600, detail:'A different Jira editor inspects tests and clicks Confirm tests and approve in the Jira Issue Panel. Optimistic etag concurrency pins approval to exact artifactVersion a156cc88d8d5 → PASS.' },
+  { title:'Confluence policy updated (v3 → v4)', edge:'e5', status:'DRIFT', badge:'avi:confluence:updated:page', source:'src/triggers/productEvents.js', ms:2500, detail:'Policy owner edits the linked Confluence ADR page. Forge emits avi:confluence:updated:page and enqueues PROPAGATE_PAGE_DRIFT into verigate-governance-queue (900s consumer).' },
+  { title:'Reverse-BFS marks downstream work STALE', edge:'e6', status:'DRIFT', badge:'propagateContextDrift() · DRIFT_DETECTED', source:'src/workers/governanceWorker.js', ms:2800, detail:'Algorithm 1A walks reverse edges from CONF-<pageId> to PAY-102. Code digest cf7ea997bae8 stays identical, yet artifactVersion rotates to be7f3931dee2 — invalidating the v3 approval.' },
+  { title:'Realtime refresh broadcast across UI', edge:'e7', status:'EVENT', badge:'publishGlobal("verigate-live-events")', source:'src/db/concurrencyRepository.js', ms:2300, detail:'WebSocket refresh signal (event type + timestamp only — no sensitive issue payloads) notifies open Jira and Confluence panels to reload authorized state.' },
+  { title:'Team sees HOLD until v4 re-review', edge:'e8', status:'HOLD', badge:'Recheck v4 → Renew 4-eyes → PASS', source:'src/core/readiness.js', ms:2600, detail:'Control Plane and AI agents immediately see HOLD (STALE). Rechecking the same code generates fe8cbedf4106; renewing independent review in Jira restores PASS for policy v4.' }
+];
+
+const ns='http://www.w3.org/2000/svg';
+const el=(t,a={})=>{const n=document.createElementNS(ns,t);for(const[k,v]of Object.entries(a))n.setAttribute(k,v);return n};
+const edgeMap={}, nodeMap={};
+const eGroup=document.getElementById('edges'), nGroup=document.getElementById('nodes');
+for(const e of EDGES){
+  const g=el('g',{class:'edge',id:'eg-'+e.id});
+  const p=el('path',{d:e.d,fill:'none',stroke:'#475569','stroke-width':'2','marker-end':'url(#pa)'});
+  const t=el('text',{x:e.lx,y:e.ly,'font-size':'11','font-weight':'600','text-anchor':'middle',fill:'#334155'});
+  t.textContent=e.label;
+  g.append(p,t); eGroup.append(g); edgeMap[e.id]={g,p,e};
+}
+for(const n of NODES){
+  const g=el('g',{class:'node',id:'ng-'+n.id});
+  const r=el('rect',{x:n.x,y:n.y,width:n.id==='agent'||n.id==='rt'?168:172,height:78,rx:10,fill:n.bg,stroke:n.bd,'stroke-width':'1.5'});
+  const cx=n.x+(n.id==='agent'||n.id==='rt'?84:86);
+  const t1=el('text',{x:cx,y:n.y+34,'font-size':'13.5','font-weight':'700','text-anchor':'middle',fill:n.fg});t1.textContent=n.label;
+  const t2=el('text',{x:cx,y:n.y+56,'font-size':'11','text-anchor':'middle',fill:'#475569','font-family':'Consolas,monospace'});t2.textContent=n.sub;
+  g.append(r,t1,t2); nGroup.append(g); nodeMap[n.id]=g;
+}
+const list=document.getElementById('beatList');
+BEATS.forEach((b,i)=>{
+  const btn=document.createElement('button');btn.className='beat-btn';btn.id='bb-'+i;
+  btn.innerHTML=`<span class="beat-num">${i+1}</span><span>${b.title}</span>`;
+  btn.onclick=()=>{select(i);startBeat()};list.append(btn);
+});
+
+let idx=0, playing=true, elapsed=0, lastTs=0, speed=1;
+const pkt=document.getElementById('packet');
+const statusColors={ACTIVE:'#2563eb',BLOCKED:'#dc2626',HOLD:'#d97706',PASS:'#16a34a',DRIFT:'#ea580c',EVENT:'#0284c7'};
+function select(i){
+  idx=i; elapsed=0;
+  const b=BEATS[i], eo=edgeMap[b.edge];
+  for(const k of Object.keys(nodeMap)) nodeMap[k].className.baseVal='node '+((k===eo.e.from||k===eo.e.to)?'active':'dim');
+  for(const k of Object.keys(edgeMap)){
+    const on=k===b.edge;
+    edgeMap[k].g.className.baseVal='edge '+(on?'active anim':'dim');
+    edgeMap[k].p.setAttribute('stroke',on?statusColors[b.status]:'#64748b');
+    edgeMap[k].p.setAttribute('marker-end',on?'url(#pa-on)':'url(#pa)');
+  }
+  pkt.setAttribute('fill',statusColors[b.status]);
+  document.getElementById('statusBadge').className='badge st-'+b.status;
+  document.getElementById('statusBadge').textContent=b.status;
+  document.getElementById('beatTitle').textContent=(i+1)+'. '+b.title;
+  document.getElementById('beatBadge').textContent=b.badge;
+  document.getElementById('beatSource').textContent=b.source;
+  document.getElementById('beatDetail').textContent=b.detail;
+  document.getElementById('scrub').value=String(i);
+  document.getElementById('counter').textContent=`Beat ${i+1} / ${BEATS.length} · Space to toggle`;
+  BEATS.forEach((_,j)=>document.getElementById('bb-'+j).classList.toggle('current',j===i));
+}
+function tick(ts){
+  if(!lastTs) lastTs=ts;
+  const dt=(ts-lastTs)*speed; lastTs=ts;
+  const b=BEATS[idx], eo=edgeMap[b.edge], path=eo.p;
+  if(playing) elapsed+=dt;
+  const t=Math.min(1,elapsed/Math.max(900,b.ms*0.65));
+  const len=path.getTotalLength(), pt=path.getPointAtLength(t*len);
+  pkt.setAttribute('cx',pt.x); pkt.setAttribute('cy',pt.y); pkt.setAttribute('opacity','1');
+  if(playing && elapsed>=b.ms) select((idx+1)%BEATS.length);
+  requestAnimationFrame(tick);
+}
+function startBeat(){elapsed=0;}
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'❚❚ Pause':'▶ Play';};
+document.getElementById('prev').onclick=()=>select((idx+BEATS.length-1)%BEATS.length);
+document.getElementById('next').onclick=()=>select((idx+1)%BEATS.length);
+document.getElementById('scrub').oninput=e=>select(+e.target.value);
+document.getElementById('speed').onchange=e=>speed=+e.target.value;
+window.onkeydown=e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();document.getElementById('play').click();}if(e.key==='ArrowRight')select((idx+1)%BEATS.length);if(e.key==='ArrowLeft')select((idx+BEATS.length-1)%BEATS.length);};
+select(0); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 520" role="img" aria-labelledby="sf-t sf-d" font-family="'Segoe UI', Arial, sans-serif">
+  <title id="sf-t">VeriGate Progressive-Disclosure Overview (skill-flowchart style)</title>
+  <desc id="sf-d">Sparse 8-node left-to-right overview grouped by four semantic trust layers: Surfaces, Gateways and Events, Pure Core Engine, and Forge Persistence and Graph.</desc>
+  <defs>
+    <marker id="sf-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1240" height="520" fill="#ffffff"/>
+  <text x="36" y="40" font-size="22" font-weight="700" fill="#0f172a">VeriGate — 8-Node Onboarding Overview</text>
+  <text x="1204" y="40" font-size="12" text-anchor="end" fill="#64748b">danshapiro/skill-flowchart style · Progressive disclosure</text>
+
+  <!-- 4 Layer Columns -->
+  <rect x="36" y="64" width="260" height="396" rx="10" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1"/>
+  <text x="52" y="90" font-size="11" font-weight="700" letter-spacing="1" fill="#4338ca">SURFACES &amp; AI CLIENTS</text>
+
+  <rect x="336" y="64" width="260" height="396" rx="10" fill="#e0f2fe" stroke="#bae6fd" stroke-width="1"/>
+  <text x="352" y="90" font-size="11" font-weight="700" letter-spacing="1" fill="#0369a1">GATEWAYS &amp; EVENTS</text>
+
+  <rect x="636" y="64" width="260" height="396" rx="10" fill="#fef3c7" stroke="#fde68a" stroke-width="1"/>
+  <text x="652" y="90" font-size="11" font-weight="700" letter-spacing="1" fill="#b45309">PURE CORE ENGINE</text>
+
+  <rect x="936" y="64" width="268" height="396" rx="10" fill="#d1fae5" stroke="#a7f3d0" stroke-width="1"/>
+  <text x="952" y="90" font-size="11" font-weight="700" letter-spacing="1" fill="#047857">PERSISTENCE &amp; GRAPH</text>
+
+  <!-- Edges (routed behind nodes) -->
+  <g fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#sf-arr)">
+    <path d="M276 172H316V128H656"/>
+    <path d="M276 340H356"/>
+    <path d="M276 204H316V308H356"/>
+    <path d="M576 168H656"/>
+    <path d="M576 144H616V432H916V364H952"/>
+    <path d="M576 340H656"/>
+    <path d="M576 368H952"/>
+    <path d="M766 232V284"/>
+    <path d="M876 172H952"/>
+    <path d="M876 320H916V200H952"/>
+    <path d="M1070 116V104H166V116" stroke-dasharray="5 3"/>
+  </g>
+
+  <!-- 8 Nodes -->
+  <g>
+    <rect x="56" y="120" width="220" height="112" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="72" y="148" font-size="10" font-weight="700" fill="#4f46e5">UI KIT NATIVE</text>
+    <text x="72" y="172" font-size="15" font-weight="700" fill="#0f172a">Atlassian UI Surfaces</text>
+    <text x="72" y="194" font-size="12" fill="#475569">Control Plane · Issue Panel</text>
+    <text x="72" y="212" font-size="12" fill="#475569">&amp; Confluence Byline</text>
+
+    <rect x="56" y="288" width="220" height="112" rx="8" fill="#fff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="72" y="316" font-size="10" font-weight="700" fill="#4f46e5">ROVO + MCP</text>
+    <text x="72" y="340" font-size="15" font-weight="700" fill="#0f172a">AI &amp; IDE Clients</text>
+    <text x="72" y="362" font-size="12" fill="#475569">Ask Rovo FinTech Auditor</text>
+    <text x="72" y="380" font-size="12" fill="#475569">&amp; OpenCode (OAuth 2.1)</text>
+
+    <rect x="356" y="120" width="220" height="112" rx="8" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="372" y="148" font-size="10" font-weight="700" fill="#0284c7">4 ACTION HANDLERS</text>
+    <text x="372" y="172" font-size="15" font-weight="700" fill="#0f172a">Rovo &amp; MCP Gateway</text>
+    <text x="372" y="194" font-size="12" fill="#475569">discover · lock · gate · waves</text>
+    <text x="372" y="212" font-size="11" font-family="Consolas,monospace" fill="#64748b">src/rovo/actions.js</text>
+
+    <rect x="356" y="288" width="220" height="112" rx="8" fill="#fff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="372" y="316" font-size="10" font-weight="700" fill="#0284c7">ASYNC QUEUE (900S)</text>
+    <text x="372" y="340" font-size="15" font-weight="700" fill="#0f172a">Event Triggers &amp; Worker</text>
+    <text x="372" y="362" font-size="12" fill="#475569">Jira &amp; Confluence triggers</text>
+    <text x="372" y="380" font-size="11" font-family="Consolas,monospace" fill="#64748b">governanceWorker.js</text>
+
+    <rect x="656" y="120" width="220" height="112" rx="8" fill="#fff" stroke="#b45309" stroke-width="2"/>
+    <text x="672" y="148" font-size="10" font-weight="700" fill="#b45309">@BABEL/PARSER AST</text>
+    <text x="672" y="172" font-size="15" font-weight="700" fill="#0f172a">AST &amp; Readiness Engine</text>
+    <text x="672" y="194" font-size="12" fill="#475569">5 rules · AGENT-DISCREPANCY</text>
+    <text x="672" y="212" font-size="11" font-family="Consolas,monospace" fill="#64748b">codeAnalyzer · readiness</text>
+
+    <rect x="656" y="288" width="220" height="112" rx="8" fill="#fff" stroke="#b45309" stroke-width="1.5"/>
+    <text x="672" y="316" font-size="10" font-weight="700" fill="#b45309">DETERMINISTIC SOLVERS</text>
+    <text x="672" y="340" font-size="15" font-weight="700" fill="#0f172a">4 Graph &amp; Opt Algorithms</text>
+    <text x="672" y="362" font-size="12" fill="#475569">Drift · Impact · Min-Cut · Waves</text>
+    <text x="672" y="380" font-size="11" font-family="Consolas,monospace" fill="#64748b">graphAlgorithms.js</text>
+
+    <rect x="956" y="120" width="228" height="112" rx="8" fill="#fff" stroke="#059669" stroke-width="1.5"/>
+    <text x="972" y="148" font-size="10" font-weight="700" fill="#059669">8 TIDB/MYSQL TABLES</text>
+    <text x="972" y="172" font-size="15" font-weight="700" fill="#0f172a">Forge SQL &amp; Realtime</text>
+    <text x="972" y="194" font-size="12" fill="#475569">Merkle ledger · locks · quorum</text>
+    <text x="972" y="212" font-size="11" font-family="Consolas,monospace" fill="#64748b">verigate-live-events</text>
+
+    <rect x="956" y="288" width="228" height="112" rx="8" fill="#fff" stroke="#059669" stroke-width="1.5"/>
+    <text x="972" y="316" font-size="10" font-weight="700" fill="#059669">CLOUD GRAPH &amp; APIS</text>
+    <text x="972" y="340" font-size="15" font-weight="700" fill="#0f172a">Teamwork Graph &amp; REST</text>
+    <text x="972" y="362" font-size="12" fill="#475569">requestTeamworkGraph + setObjects</text>
+    <text x="972" y="380" font-size="11" font-family="Consolas,monospace" fill="#64748b">Jira v3 · Confluence v2</text>
+  </g>
+
+  <text x="36" y="492" font-size="12" fill="#475569">Open skill-flowchart-verigate.html to click any node for nested modules, upstream/downstream highlights, and syntax-highlighted code.</text>
+</svg>

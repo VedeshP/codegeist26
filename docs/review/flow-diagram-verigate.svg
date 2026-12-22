@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 480" role="img" aria-labelledby="fds-t fds-d" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <title id="fds-t">VeriGate Flow Diagram (Static Export — flow-diagram-skill)</title>
+  <desc id="fds-d">Anchored 8-node actor loop illustrating beats 1 through 8 from MCP policy discovery and AST checking through peer approval, Confluence policy drift, and Forge Realtime refresh.</desc>
+  <defs>
+    <marker id="f-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#475569"/>
+    </marker>
+    <marker id="f-acc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#0f766e"/>
+    </marker>
+    <marker id="f-warn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="480" fill="#f8fafc"/>
+  <!-- Top Header Strip -->
+  <rect width="1120" height="56" fill="#0f172a"/>
+  <text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">VeriGate · Animated Flow Blueprint (Static SVG Export)</text>
+  <text x="1092" y="34" font-size="12" text-anchor="end" fill="#94a3b8" font-family="Consolas, monospace">flow-diagram-skill · 8 beats</text>
+
+  <!-- Group Frame: Atlassian Forge -->
+  <rect x="240" y="84" width="844" height="332" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.25" stroke-dasharray="6 4"/>
+  <rect x="260" y="72" width="236" height="22" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+  <text x="378" y="87" font-size="11" font-weight="600" text-anchor="middle" fill="#0f766e">ATLASSIAN FORGE · ZERO EGRESS</text>
+
+  <!-- Beat Paths -->
+  <g fill="none" stroke="#475569" stroke-width="2">
+    <path d="M204 164H272" marker-end="url(#f-arr)"/>
+    <path d="M448 164H520" stroke="#dc2626" marker-end="url(#f-arr)"/>
+    <path d="M696 164H768" marker-end="url(#f-arr)"/>
+    <path d="M856 300V208" stroke="#16a34a" marker-end="url(#f-acc)"/>
+    <path d="M524 340H452" stroke="#d97706" marker-end="url(#f-warn)"/>
+    <path d="M420 300L560 208" stroke="#d97706" stroke-dasharray="6 4" marker-end="url(#f-warn)"/>
+    <path d="M276 340H208" stroke="#0284c7" marker-end="url(#f-arr)"/>
+    <path d="M120 300V208" stroke="#0284c7" stroke-dasharray="6 4" marker-end="url(#f-arr)"/>
+  </g>
+
+  <!-- Anchored Nodes (Row 1: y=126..204, Row 2: y=300..378) -->
+  <g text-anchor="middle">
+    <!-- Agent -->
+    <rect x="36" y="126" width="168" height="78" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="120" y="160" font-size="14" font-weight="700" fill="#1e3a8a">OpenCode / Rovo</text>
+    <text x="120" y="182" font-size="11" fill="#475569">AI Client + Engineer</text>
+
+    <!-- MCP -->
+    <rect x="276" y="126" width="172" height="78" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="362" y="160" font-size="14" font-weight="700" fill="#134e4a">Forge MCP</text>
+    <text x="362" y="182" font-size="11" fill="#475569" font-family="Consolas, monospace">rovo:mcp · 4 tools</text>
+
+    <!-- AST -->
+    <rect x="524" y="126" width="172" height="78" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="610" y="160" font-size="14" font-weight="700" fill="#7f1d1d">AST &amp; Readiness</text>
+    <text x="610" y="182" font-size="11" fill="#475569" font-family="Consolas, monospace">@babel/parser · CQS</text>
+
+    <!-- SQL -->
+    <rect x="772" y="126" width="172" height="78" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.5"/>
+    <text x="858" y="160" font-size="14" font-weight="700" fill="#14532d">Forge SQL Ledger</text>
+    <text x="858" y="182" font-size="11" fill="#475569" font-family="Consolas, monospace">8 tables · Merkle</text>
+
+    <!-- Peer Reviewer -->
+    <rect x="772" y="300" width="172" height="78" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="858" y="334" font-size="14" font-weight="700" fill="#1e3a8a">Peer Reviewer</text>
+    <text x="858" y="356" font-size="11" fill="#475569">Jira Issue Panel</text>
+
+    <!-- Confluence ADR -->
+    <rect x="524" y="300" width="172" height="78" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+    <text x="610" y="334" font-size="14" font-weight="700" fill="#78350f">Confluence ADR</text>
+    <text x="610" y="356" font-size="11" fill="#475569" font-family="Consolas, monospace">page v3 → v4</text>
+
+    <!-- Async Worker -->
+    <rect x="276" y="300" width="172" height="78" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+    <text x="362" y="334" font-size="14" font-weight="700" fill="#78350f">Async Worker</text>
+    <text x="362" y="356" font-size="11" fill="#475569" font-family="Consolas, monospace">900s queue</text>
+
+    <!-- Realtime -->
+    <rect x="36" y="300" width="168" height="78" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="120" y="334" font-size="14" font-weight="700" fill="#0c4a6e">Forge Realtime</text>
+    <text x="120" y="356" font-size="11" fill="#475569" font-family="Consolas, monospace">verigate-live-events</text>
+  </g>
+
+  <!-- Numbered Beat Badges 1..8 -->
+  <g font-size="11" font-weight="700" text-anchor="middle">
+    <circle cx="238" cy="144" r="12" fill="#2563eb"/><text x="238" y="148" fill="#fff">1</text>
+    <text x="238" y="182" font-size="10" fill="#334155">discover</text>
+
+    <circle cx="486" cy="144" r="12" fill="#dc2626"/><text x="486" y="148" fill="#fff">2</text>
+    <text x="486" y="182" font-size="10" fill="#991b1b">AST scan</text>
+
+    <circle cx="734" cy="144" r="12" fill="#16a34a"/><text x="734" y="148" fill="#fff">3</text>
+    <text x="734" y="182" font-size="10" fill="#166534">seal root</text>
+
+    <circle cx="888" cy="252" r="12" fill="#16a34a"/><text x="888" y="256" fill="#fff">4</text>
+    <text x="936" y="256" font-size="10" fill="#166534">4-eyes OK</text>
+
+    <circle cx="486" cy="360" r="12" fill="#d97706"/><text x="486" y="364" fill="#fff">5</text>
+    <text x="486" y="328" font-size="10" fill="#92400e">v3 → v4</text>
+
+    <circle cx="496" cy="252" r="12" fill="#d97706"/><text x="496" y="256" fill="#fff">6</text>
+    <text x="556" y="256" font-size="10" fill="#92400e">Reverse-BFS</text>
+
+    <circle cx="240" cy="360" r="12" fill="#0284c7"/><text x="240" y="364" fill="#fff">7</text>
+    <text x="240" y="328" font-size="10" fill="#075985">broadcast</text>
+
+    <circle cx="96" cy="252" r="12" fill="#0284c7"/><text x="96" y="256" fill="#fff">8</text>
+    <text x="160" y="256" font-size="10" fill="#075985">HOLD (STALE)</text>
+  </g>
+
+  <!-- Bottom note -->
+  <text x="28" y="452" font-size="12" fill="#475569">Open flow-diagram-verigate.html for the interactive animated player (Play / Pause / Step / Scrub / Speed).</text>
+  <text x="1092" y="452" font-size="11" text-anchor="end" fill="#64748b" font-family="Consolas, monospace">flow-diagram-verigate.json</text>
+</svg>

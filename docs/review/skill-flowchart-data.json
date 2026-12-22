@@ -1,0 +1,162 @@
+{
+  "schema": "skill-flowchart/v1",
+  "title": "VeriGate Interactive Architecture Flowchart",
+  "purpose": "Onboarding first, debugging second, change planning third. Click any high-level node to drill down into files, functions, tables, and real code.",
+  "layers": [
+    { "id": "surfaces", "label": "Surfaces & AI Clients", "color": "#4f46e5", "bg": "#eef2ff" },
+    { "id": "ingest", "label": "Gateways & Events", "color": "#0284c7", "bg": "#e0f2fe" },
+    { "id": "core", "label": "Pure Core Engine", "color": "#b45309", "bg": "#fef3c7" },
+    { "id": "data", "label": "Forge Persistence & Graph", "color": "#059669", "bg": "#d1fae5" }
+  ],
+  "nodes": [
+    {
+      "id": "ui-surfaces",
+      "layer": "surfaces",
+      "col": 0, "row": 0,
+      "label": "Atlassian UI Surfaces",
+      "type": "UI Kit Native",
+      "summary": "Jira Control Plane, Jira Issue Panel & Confluence Byline.",
+      "files": ["manifest.yml", "src/resolvers/jira-global-page.js", "src/resolvers/jira-issue-panel.js", "src/resolvers/confluence-byline.js"],
+      "children": [
+        "jira:globalPage — VeriGate Control Plane (Try Example, Verify Change, Policy Pack, Waves, Ledger)",
+        "jira:issuePanel — VeriGate Gate & Provenance (digests, semantic lock, 4-eyes approval, ADF comment)",
+        "confluence:contentBylineItem — VeriGate Policy Impact (link policy page to Jira key, drift status)"
+      ],
+      "detail": "Control Plane Overview and Provenance Ledger are accessible to authenticated project users. Jira mutations and 4-eyes approvals remain guarded by requireEdit(issueKey) and authorId !== reviewerId.",
+      "snippet": "export async function requireEdit(issueKey) {\n  if (!/^[A-Z][A-Z0-9_]*-\\d+$/.test(issueKey)) throw Error('Enter a Jira issue key.');\n  const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=EDIT_ISSUES`);\n  if (!res.ok || !(await res.json()).permissions?.EDIT_ISSUES?.havePermission) throw Error('Jira edit permission required.');\n}"
+    },
+    {
+      "id": "ai-clients",
+      "layer": "surfaces",
+      "col": 0, "row": 1,
+      "label": "AI & IDE Clients",
+      "type": "Rovo + External MCP",
+      "summary": "Ask Rovo FinTech Auditor & OpenCode IDE via OAuth 2.1.",
+      "files": ["manifest.yml", "opencode.json", "skills/verigate-audit/SKILL.md"],
+      "children": [
+        "Ask Rovo — VeriGate FinTech Auditor (rovo:agent + rovo:skill)",
+        "OpenCode / IDE Client — Forge MCP endpoint (rovo:mcp)",
+        "Endpoint: https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70"
+      ],
+      "detail": "Ask Rovo works natively immediately after app install. External MCP clients require enabling 'Expose tools to MCP-compatible apps' under Connected apps → VeriGate → Tools.",
+      "snippet": "{\n  \"verigate-mcp\": {\n    \"url\": \"https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70\"\n  }\n}"
+    },
+    {
+      "id": "mcp-gateway",
+      "layer": "ingest",
+      "col": 1, "row": 0,
+      "label": "Rovo & MCP Gateway",
+      "type": "4 Action Handlers",
+      "summary": "Shared action handlers for discovery, locking, gating & waves.",
+      "files": ["src/rovo/actions.js", "src/services/verification.js"],
+      "children": [
+        "vg-discover-policies — Policies, Jira AC, TWG context, active locks & impact score",
+        "vg-acquire-lock — 900s lease + monotonic fencingToken (or collision details)",
+        "vg-submit-rationale-gate — AST scan, discrepancy flags, ledger seal & TWG sync",
+        "vg-solve-waves-bottlenecks — Minimum-cut blockers & release wave plan"
+      ],
+      "detail": "There is intentionally NO vg-record-quorum Rovo action. Peer 4-eyes approval runs exclusively in Jira UI so AI agents cannot self-approve their own changes.",
+      "snippet": "export async function submitRationaleGateAction(payload, context) {\n  const { gate, ledgerEntry, analysis, twgSync, integrity } = await verifySubmission(\n    issueKey, context?.accountId, { codeSnippet, packageJsonText, claimedFlags }, true\n  );\n  return { issueKey, gateResult: gate, provenanceEntryHash: ledgerEntry.entryHash, ledgerMerkleRoot: integrity.merkleRoot };\n}"
+    },
+    {
+      "id": "event-worker",
+      "layer": "ingest",
+      "col": 1, "row": 1,
+      "label": "Event Triggers & Queue",
+      "type": "Async Consumer (900s)",
+      "summary": "Handles Jira edits & Confluence revisions asynchronously.",
+      "files": ["src/triggers/productEvents.js", "src/workers/governanceWorker.js", "src/triggers/lifecycle.js"],
+      "children": [
+        "on-app-installed — Creates 8 SQL tables, seeds 5 FinTech policies & genesis hash",
+        "on-jira-issue-events — Enqueues RECOMPUTE_ISSUE on create/update",
+        "on-confluence-page-updated — Enqueues PROPAGATE_PAGE_DRIFT (v3 → v4)",
+        "verigate-governance-queue — 900s worker updating graph & propagating drift"
+      ],
+      "detail": "When a linked Confluence policy page increments version, the worker runs Reverse-BFS drift to flag only downstream dependent Jira issues without scanning unrelated tickets.",
+      "snippet": "const drift = await propagateUpstreamMutation({\n  changedNodeKey: pageNodeKey,\n  actorId: 'confluence-trigger',\n  reason: `Confluence page ${page.title} updated to v${versionNum}`\n});\nawait broadcastLiveEvent('DRIFT_PROPAGATED', { changedNodeKey: pageNodeKey, totalImpacted: drift.totalImpacted });"
+    },
+    {
+      "id": "ast-readiness",
+      "layer": "core",
+      "col": 2, "row": 0,
+      "label": "AST & Readiness Engine",
+      "type": "Pure JS (@babel/parser)",
+      "summary": "Static code scan, discrepancy check & version pinning.",
+      "files": ["src/core/codeAnalyzer.js", "src/core/readiness.js", "src/db/fintechPolicies.js"],
+      "children": [
+        "@babel/parser (7.29.21) — Catches multiline console.*/logger.* raw PAN/CVV/SSN",
+        "Recognized masking calls: maskPan, mask, redact, tokenize, last4",
+        "Replay guard check: matching .has(idempotencyKey) and .set(idempotencyKey)",
+        "AGENT-DISCREPANCY — Flags dishonest agent boolean claims",
+        "5 built-in rules: PCI-4.0-LOG, PCI-4.0-DEP, PCI-4.0-IDEM, SOC2-CC8.1-4EYES, DORA-SOX-FREEZE"
+      ],
+      "detail": "Does NOT execute user code or run CI tests in Forge. Pins every decision to contextDigest + artifactVersion so editing a linked policy immediately invalidates prior approvals.",
+      "snippet": "const artifactVersion = sha256Hex({ contextDigest, change });\nconst current = !stale && approval?.artifactVersion === artifactVersion &&\n  approval.authorId === change.submittedBy && !!change.submittedBy;"
+    },
+    {
+      "id": "graph-algorithms",
+      "layer": "core",
+      "col": 2, "row": 1,
+      "label": "4 Graph & Opt Algorithms",
+      "type": "Deterministic Solvers",
+      "summary": "Drift BFS, Impact Score, Bottleneck Min-Cut & Wave Coloring.",
+      "files": ["src/core/graphAlgorithms.js", "src/core/concurrency.js", "src/core/provenance.js"],
+      "children": [
+        "1A · propagateContextDrift — Incremental Reverse-BFS (decay 0.75)",
+        "1B · computeDependencyImpact — Bounded BFS (depth ≤3, lock boost, 0–100)",
+        "2 · evaluateFinTechGate — CQS (40 completeness + 35 connectedness + 25 freshness)",
+        "3 · solveBottleneckEvidence — Greedy weighted hitting-set minimum-cut",
+        "4 · scheduleReleaseWaves — Topo sort + conflict-graph coloring (budget 160)"
+      ],
+      "detail": "Includes fencing-token lease locks (concurrency.js), optimistic etag 4-eyes checks, and SHA-256 hash chaining + binary Merkle inclusion proofs (provenance.js).",
+      "snippet": "const score = newlyCovered.length * 10 + candidate.severityWeight;\n// Schedule only PASS items whose prerequisites are all ready\nif (t.decision !== 'PASS' || !(t.dependsOn || []).every(k => ready.has(k))) continue;"
+    },
+    {
+      "id": "forge-sql",
+      "layer": "data",
+      "col": 3, "row": 0,
+      "label": "Forge SQL & Realtime",
+      "type": "8 TiDB/MySQL Tables",
+      "summary": "In-tenant persistence + WebSocket UI refresh notifications.",
+      "files": ["src/db/migrations.js", "src/db/ledgerRepository.js", "src/db/concurrencyRepository.js"],
+      "children": [
+        "policy_rules · artifact_nodes · dependency_edges",
+        "provenance_ledger · ledger_head (SHA-256 chain + head hash)",
+        "semantic_locks · quorum_approvals · release_waves",
+        "@forge/realtime channel: verigate-live-events (metadata only)"
+      ],
+      "detail": "New verification records store digests, paths, line numbers, package names, and verdicts — omitting raw source code and raw log snippets.",
+      "snippet": "export async function broadcastLiveEvent(eventType) {\n  await publishGlobal('verigate-live-events', {\n    eventType,\n    timestampIso: new Date().toISOString()\n  });\n}"
+    },
+    {
+      "id": "twg-rest",
+      "layer": "data",
+      "col": 3, "row": 1,
+      "label": "Teamwork Graph & REST",
+      "type": "Atlassian Cloud APIs",
+      "summary": "Reads assigned work, publishes audit docs, updates Jira/Conf.",
+      "files": ["src/services/teamworkGraphService.js", "src/triggers/twgConnector.js"],
+      "children": [
+        "requestTeamworkGraph() — Reads signed-in user's assigned Jira work",
+        "graph.setObjects() — Publishes atlassian:document verification summaries",
+        "Jira REST v3 — Issues, permissions, comments (ADF verdict panels)",
+        "Confluence REST v2 — Fetches ADF policy page versions & hashes"
+      ],
+      "detail": "Teamwork Graph publication activates automatically when a site connector is registered via onConnectionChange (verigate-twg-connector).",
+      "snippet": "const response = await graph.setObjects({\n  connectionId: meta.connectionId,\n  objects: [{ schemaVersion: '2.0', id: `verigate-gate-${issueKey}`, 'atlassian:document': { labels: ['verigate', 'fintech-compliance'] } }]\n});"
+    }
+  ],
+  "edges": [
+    { "from": "ui-surfaces", "to": "ast-readiness", "label": "verify / review" },
+    { "from": "ai-clients", "to": "mcp-gateway", "label": "4 actions" },
+    { "from": "ui-surfaces", "to": "event-worker", "label": "page / issue events" },
+    { "from": "mcp-gateway", "to": "ast-readiness", "label": "code + flags" },
+    { "from": "mcp-gateway", "to": "twg-rest", "label": "TWG read/sync" },
+    { "from": "event-worker", "to": "graph-algorithms", "label": "Reverse-BFS" },
+    { "from": "event-worker", "to": "twg-rest", "label": "REST fetch" },
+    { "from": "ast-readiness", "to": "graph-algorithms", "label": "evaluate & pin" },
+    { "from": "ast-readiness", "to": "forge-sql", "label": "seal ledger" },
+    { "from": "graph-algorithms", "to": "forge-sql", "label": "locks / waves" },
+    { "from": "forge-sql", "to": "ui-surfaces", "label": "realtime refresh" }
+  ]
+}

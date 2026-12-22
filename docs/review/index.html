@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>VeriGate · Diagram Skills Comparison Gallery</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#faf8f2;color:#272622;font:15px/1.55 'Segoe UI',Arial,sans-serif}
+  main{max-width:1160px;margin:auto;padding:36px 4vw 64px}
+  h1{font:40px/1.15 Georgia,serif;margin:8px 0 10px;font-weight:400}
+  .eyebrow{font:600 12px/1 Consolas,monospace;letter-spacing:2px;color:#625e56;text-transform:uppercase}
+  .lead{color:#625e56;max-width:740px;margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+  .card{background:#fff;border:1px solid #c9c4b9;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px}
+  .tag{display:inline-block;align-self:flex-start;padding:3px 9px;border-radius:999px;font:700 11px Consolas,monospace}
+  .t-dd{background:#fce6d7;color:#a33a15}
+  .t-fd{background:#ccfbf1;color:#0f766e}
+  .t-sf{background:#eef2ff;color:#4338ca}
+  h2{margin:0;font-size:20px}
+  .repo{font:12px Consolas,monospace;color:#625e56}
+  ul{margin:0;padding-left:18px;font-size:13.5px;color:#44403c}
+  li{margin:4px 0}
+  .links{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid #e7e5e4}
+  a.btn{display:flex;justify-content:space-between;align-items:center;text-decoration:none;padding:9px 12px;border-radius:7px;border:1px solid #c9c4b9;color:#272622;font-weight:600;font-size:13.5px;background:#faf8f2}
+  a.btn:hover{border-color:#b34118;background:#fce6d7}
+  a.btn small{font:11.5px Consolas,monospace;color:#625e56;font-weight:400}
+  footer{margin-top:36px;padding-top:16px;border-top:1px solid #c9c4b9;font-size:13px;color:#625e56}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">VeriGate · Codegeist 2026 · Separate Review Artifacts</div>
+  <h1>Compare all three diagram skills side by side.</h1>
+  <p class="lead">Each card opens standalone, offline diagrams built strictly from VeriGate's real source code (<code>manifest.yml</code>, <code>src/</code>). None of your existing files on <code>main</code> or <code>docs</code> were edited.</p>
+
+  <section class="grid">
+    <article class="card">
+      <span class="tag t-dd">SKILL 01 · EDITORIAL PRINT</span>
+      <h2>Diagram Design</h2>
+      <div class="repo">cathrynlavery/diagram-design</div>
+      <ul>
+        <li>Strict budget: <strong>≤9 nodes, ≤12 edges, ≤2 callouts</strong></li>
+        <li>4px grid, 1px hairlines, zero shadows/gradients</li>
+        <li>Warm paper <code>#faf8f2</code> + single terracotta accent <code>#b34118</code></li>
+        <li>Best for: <strong>README figures, slides, press-grade print</strong></li>
+      </ul>
+      <div class="links">
+        <a class="btn" href="diagram-design-swimlane.html"><span>PAY-102 Lifecycle Swimlane</span><small>8n · 8e · 2c</small></a>
+        <a class="btn" href="diagram-design-algorithms.html"><span>4 Core Algorithms Architecture</span><small>9n · 10e · 2c</small></a>
+        <a class="btn" href="../system-architecture.html"><span>Earlier: Zero-Egress Architecture</span><small>system-arch</small></a>
+        <a class="btn" href="../governance-sequence.html"><span>Earlier: Sequence Workflow</span><small>gov-seq</small></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <span class="tag t-fd">SKILL 02 · ANIMATED BEATS</span>
+      <h2>Flow Diagram Skill</h2>
+      <div class="repo">yokingma/flow-diagram-skill</div>
+      <ul>
+        <li>Declarative JSON Layout Plan + timed beats (1–8)</li>
+        <li>Interactive player: Play/Pause, Step, Scrub, Speed</li>
+        <li>Live traveling packet &amp; active-node glow</li>
+        <li>Best for: <strong>demo videos, walkthroughs, live talks</strong></li>
+      </ul>
+      <div class="links">
+        <a class="btn" href="flow-diagram-verigate.html"><span>Interactive Animated Player</span><small>8 beats · offline</small></a>
+        <a class="btn" href="flow-diagram-verigate.svg"><span>Static SVG Export</span><small>README-ready</small></a>
+        <a class="btn" href="flow-diagram-verigate.json"><span>Editable JSON Layout Plan</span><small>schema v1</small></a>
+      </div>
+    </article>
+
+    <article class="card">
+      <span class="tag t-sf">SKILL 03 · DRILLDOWN EXPLORER</span>
+      <h2>Skill Flowchart</h2>
+      <div class="repo">danshapiro/skill-flowchart</div>
+      <ul>
+        <li>Sparse 8-node overview across 4 semantic layers</li>
+        <li>Click any node to inspect files, modules &amp; code</li>
+        <li>Search, layer filter chips, hover trace, zoom/fit</li>
+        <li>Best for: <strong>judge onboarding, debugging, architecture review</strong></li>
+      </ul>
+      <div class="links">
+        <a class="btn" href="skill-flowchart-verigate.html"><span>Interactive Drilldown Flowchart</span><small>click nodes</small></a>
+        <a class="btn" href="skill-flowchart-overview.svg"><span>Static Overview SVG</span><small>8 nodes</small></a>
+        <a class="btn" href="skill-flowchart-data.json"><span>Structured Flowchart JSON</span><small>data model</small></a>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    All figures strictly reflect <code>production v2.10.0</code> (App ID <code>9815aba8-88f3-40b8-9466-80f4015bae70</code>): zero external backends, 4 Rovo/MCP actions (no <code>vg-record-quorum</code>), 8 Forge SQL tables, 5 built-in FinTech controls, Teamwork Graph read+write, and human-attested test confirmation in Jira.
+  </footer>
+</main>
+</body>
+</html>
