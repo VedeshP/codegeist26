@@ -162,6 +162,16 @@ modules:
           type: string
           required: false
           description: Concise engineering rationale explaining implementation choices.
+        codeSnippet:
+          title: Modified Source Code or Diff
+          type: string
+          required: false
+          description: Raw source code or unified diff inspected statically by VeriGate for PII logs, idempotency, and custom rules.
+        packageJson:
+          title: package.json Manifest
+          type: string
+          required: false
+          description: Package manifest contents inspected statically for banned FinTech dependencies.
     - key: vg-solve-waves-bottlenecks
       name: Solve Bottlenecks & Release Waves
       function: rovo-waves-fn

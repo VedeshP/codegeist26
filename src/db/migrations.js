@@ -109,6 +109,15 @@ const MIGRATIONS = [
       created_by VARCHAR(128) NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )`
+  },
+  {
+    name: 'v008_create_ledger_head',
+    sql: `CREATE TABLE IF NOT EXISTS ledger_head (
+      id INT PRIMARY KEY,
+      head_hash VARCHAR(64) NOT NULL,
+      seq_count BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`
   }
 ];
 

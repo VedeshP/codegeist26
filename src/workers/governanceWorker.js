@@ -8,7 +8,7 @@ import {
   upsertArtifactNode,
   upsertDependencyEdge
 } from '../db/graphRepository.js';
-import { appendProvenanceEntry } from '../db/ledgerRepository.js';
+import { appendProvenanceEntry, syncPoliciesForConfluencePage } from '../db/ledgerRepository.js';
 import { broadcastLiveEvent } from '../db/concurrencyRepository.js';
 
 const resolver = new Resolver();
@@ -101,6 +101,14 @@ resolver.define('processGovernanceEvent', async ({ payload }) => {
       contentHash: bodyHash,
       complianceStatus: 'ACCEPTED',
       metadata: { pageId: job.pageId, adrStatus: 'ACCEPTED' }
+    });
+
+    await syncPoliciesForConfluencePage({
+      pageId: job.pageId,
+      versionNumber: versionNum,
+      title: page.title || pageNodeKey,
+      contentHash: bodyHash,
+      actorId: 'confluence-trigger'
     });
 
     const drift = await propagateUpstreamMutation({

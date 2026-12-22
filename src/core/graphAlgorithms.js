@@ -170,6 +170,9 @@ export function evaluateFinTechGate({
   const modifiedFiles = changeManifest.modifiedFiles || [];
   const addedPackages = changeManifest.addedPackages || [];
   const logStatements = changeManifest.logStatements || [];
+  const sourceCode = String(changeManifest.sourceCode || '');
+  const discrepancies = changeManifest.discrepancies || [];
+  const lineFindings = changeManifest.lineFindings || [];
   const hasIdempotencyProof = Boolean(changeManifest.hasIdempotencyProof);
   const hasTestEvidence = Boolean(changeManifest.hasTestEvidence);
   const normalizedLabels = labels.map((l) => String(l).toLowerCase());
@@ -177,6 +180,16 @@ export function evaluateFinTechGate({
 
   const violations = [];
   const passedControls = [];
+
+  for (const discrepancy of discrepancies) {
+    violations.push({
+      policyId: 'AGENT-DISCREPANCY',
+      framework: 'PROVENANCE',
+      severity: 'CRITICAL',
+      status: 'BLOCKED',
+      reason: discrepancy
+    });
+  }
 
   for (const policy of policies) {
     if (policy.active === false) continue;
@@ -310,6 +323,50 @@ export function evaluateFinTechGate({
           reason: 'No active SEV-1 incident or freeze-window conflict.'
         });
       }
+    } else if (policy.ruleType === 'REGEX_CODE_GUARD') {
+      const scanTarget = `${sourceCode}\n${logStatements.join('\n')}\n${summary} ${acClauses.map((c) => c.text).join(' ')}`;
+      let triggered = false;
+      let detail = '';
+
+      if (cfg.forbiddenRegex) {
+        const re = new RegExp(cfg.forbiddenRegex, 'i');
+        const match = scanTarget.match(re);
+        if (match) {
+          triggered = true;
+          detail = `Matched forbidden pattern "${match[0]}" against ${policy.policyId}.`;
+        }
+      }
+      if (!triggered && cfg.requiredRegex && sourceCode.trim().length > 0) {
+        const reqRe = new RegExp(cfg.requiredRegex, 'i');
+        if (!reqRe.test(sourceCode)) {
+          triggered = true;
+          detail = `Submitted code is missing required pattern /${cfg.requiredRegex}/.`;
+        }
+      }
+
+      if (triggered) {
+        violations.push({
+          policyId: policy.policyId,
+          framework: policy.framework,
+          severity: policy.severity,
+          status: policy.severity === 'CRITICAL' ? 'BLOCKED' : 'HOLD',
+          reason: detail
+        });
+      } else {
+        passedControls.push({
+          policyId: policy.policyId,
+          framework: policy.framework,
+          reason: `Custom guard ${policy.policyId} verified.`
+        });
+      }
+    } else {
+      violations.push({
+        policyId: policy.policyId,
+        framework: policy.framework,
+        severity: policy.severity || 'HIGH',
+        status: 'HOLD',
+        reason: `Unsupported ruleType "${policy.ruleType}" — fail-closed for FinTech compliance.`
+      });
     }
   }
 
@@ -363,7 +420,16 @@ export function evaluateFinTechGate({
     decision,
     confidenceScore,
     contextQualityScore,
+    cqsBreakdown: {
+      completeness: (acClauses.length >= 2 ? 25 : acClauses.length === 1 ? 15 : 0) + (hasTestEvidence ? 15 : 0),
+      connectedness: (linkedAdrs.length > 0 ? 20 : 0) + (modifiedFiles.length > 0 || changeManifest.rationale ? 15 : 0),
+      freshness: (supersededAdrs.length === 0 ? 15 : 0) + (staleDriftReasons.length === 0 ? 10 : 0),
+      maxCompleteness: 40,
+      maxConnectedness: 35,
+      maxFreshness: 25
+    },
     propagationScore,
+    lineFindings,
     violations,
     passedControls,
     totalChecks: violations.length + passedControls.length

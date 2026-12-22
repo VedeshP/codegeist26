@@ -149,3 +149,38 @@ test('Algorithm 4: scheduleReleaseWaves enforces topological precedence and zero
   assert.deepEqual(new Set(wave1Keys), new Set(['PAY-101', 'KYC-201']));
   assert.deepEqual(wave2Keys, ['PAY-102']);
 });
+
+test('Algorithm 2: supports REGEX_CODE_GUARD and fails closed on unknown ruleType', () => {
+  const customPolicies = [
+    {
+      policyId: 'CUSTOM-SECRET-GUARD',
+      framework: 'INTERNAL-SEC',
+      severity: 'CRITICAL',
+      ruleType: 'REGEX_CODE_GUARD',
+      ruleConfig: { forbiddenRegex: 'demo-secret|sk_live_' }
+    },
+    {
+      policyId: 'UNKNOWN-FUTURE-RULE',
+      framework: 'DORA',
+      severity: 'HIGH',
+      ruleType: 'UNSUPPORTED_XYZ_CHECK',
+      ruleConfig: {}
+    }
+  ];
+
+  const gate = evaluateFinTechGate({
+    issueKey: 'PAY-205',
+    summary: 'Add provider secret fallback',
+    policies: customPolicies,
+    quorumState: { authorId: 'dev-1', reviewerId: 'sec-2', decision: 'APPROVED' },
+    changeManifest: {
+      sourceCode: "const token = 'demo-secret';",
+      hasTestEvidence: true
+    }
+  });
+
+  assert.equal(gate.decision, 'BLOCKED');
+  const ids = new Set(gate.violations.map((v) => v.policyId));
+  assert.ok(ids.has('CUSTOM-SECRET-GUARD'));
+  assert.ok(ids.has('UNKNOWN-FUTURE-RULE'));
+});

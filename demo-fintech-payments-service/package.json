@@ -1,0 +1,13 @@
+{
+  "name": "demo-fintech-payments-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runnable FinTech settlement & webhook service used to demonstrate VeriGate static code compliance vs. unit tests.",
+  "scripts": {
+    "test": "node --experimental-default-type=module --test test/*.test.js"
+  },
+  "dependencies": {
+    "crypto-js": "^4.2.0",
+    "zod": "^3.23.8"
+  }
+}

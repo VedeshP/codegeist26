@@ -1,4 +1,5 @@
 import { extractAcceptanceCriteria } from '../core/adf.js';
+import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
 import { computeDependencyImpact, evaluateFinTechGate } from '../core/graphAlgorithms.js';
 import { sha256Hex } from '../core/provenance.js';
 import {
@@ -156,7 +157,7 @@ export async function submitRationaleGateAction(payload, context) {
   const parsedAc = extractAcceptanceCriteria(twg.issue?.description || '');
   const acClauses = parsedAc.clauses.length > 0 ? parsedAc.clauses : issueNode?.metadata?.acClauses || [];
 
-  const changeManifest = {
+  const claimedManifest = {
     modifiedFiles: parseCsvOrArray(payload?.modifiedFiles),
     addedPackages: parseCsvOrArray(payload?.addedPackages),
     logStatements: parseCsvOrArray(payload?.logStatements),
@@ -165,6 +166,15 @@ export async function submitRationaleGateAction(payload, context) {
     maskingVerified: Boolean(payload?.maskingVerified),
     rationale: String(payload?.rationale || 'Submitted via Rovo/MCP agent')
   };
+
+  const codeAnalysis = analyzeCodeSubmission({
+    codeSnippet: payload?.codeSnippet || '',
+    packageJsonText: payload?.packageJson || '',
+    claimedFlags: claimedManifest,
+    defaultFilePath: claimedManifest.modifiedFiles[0] || `/payments/${issueKey.toLowerCase()}.js`
+  });
+
+  const changeManifest = codeAnalysis.hasRealCode ? codeAnalysis.derivedManifest : claimedManifest;
 
   const impact = computeDependencyImpact({
     rootKey: issueKey,
@@ -211,11 +221,15 @@ export async function submitRationaleGateAction(payload, context) {
     agentRationale: {
       rationale: changeManifest.rationale,
       modifiedFiles: changeManifest.modifiedFiles,
-      addedPackages: changeManifest.addedPackages
+      addedPackages: changeManifest.addedPackages,
+      codeDigest: codeAnalysis.hasRealCode ? codeAnalysis.codeDigest : null,
+      scannedLines: codeAnalysis.totalLinesScanned,
+      discrepancies: codeAnalysis.discrepancies
     },
     payload: {
       decision: gateResult.decision,
       confidenceScore: gateResult.confidenceScore,
+      lineFindings: codeAnalysis.lineFindings,
       violations: gateResult.violations
     }
   });
@@ -237,6 +251,14 @@ export async function submitRationaleGateAction(payload, context) {
   return {
     issueKey,
     gateResult,
+    codeAnalysis: {
+      hasRealCode: codeAnalysis.hasRealCode,
+      totalLinesScanned: codeAnalysis.totalLinesScanned,
+      detectedPackages: codeAnalysis.detectedPackages,
+      lineFindings: codeAnalysis.lineFindings,
+      discrepancies: codeAnalysis.discrepancies,
+      codeDigest: codeAnalysis.codeDigest
+    },
     provenanceEntryId: ledgerEntry.entryId,
     provenanceEntryHash: ledgerEntry.entryHash,
     ledgerMerkleRoot: integrity.merkleRoot,
