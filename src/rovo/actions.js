@@ -1,4 +1,4 @@
-import { verifySubmission, issueState, isAdmin, requireEdit } from '../services/verification.js';
+import { verifySubmission, issueState, requireEdit } from '../services/verification.js';
 import { getAppContext } from '@forge/api';
 import { extractAcceptanceCriteria } from '../core/adf.js';
 import { computeDependencyImpact } from '../core/graphAlgorithms.js';
@@ -12,8 +12,7 @@ import {
 } from '../db/graphRepository.js';
 import {
   listPolicies,
-  seedDefaultPolicies,
-  verifyStoredLedgerIntegrity
+  seedDefaultPolicies
 } from '../db/ledgerRepository.js';
 import { fetchTeamworkContext } from '../services/teamworkGraphService.js';
 
@@ -56,10 +55,11 @@ export async function discoverPoliciesAction(payload, context) {
     fetchTeamworkContext({ issueKey, accountId: context?.accountId })
   ]);
 
-  if (!twg.issue) throw Error("Jira access required.");
-  const { gate } = await issueState(issueKey);
-  const parsedAc = extractAcceptanceCriteria(twg.issue?.description || '');
   const issueNode = graph.nodes.find((n) => n.nodeKey === issueKey);
+  if (!twg.issue && !issueNode) throw Error("Jira access required.");
+  const liveState = twg.issue ? await issueState(issueKey) : null;
+  const gate = liveState?.gate || null;
+  const parsedAc = extractAcceptanceCriteria(twg.issue?.description || '');
   const acClauses = parsedAc.clauses.length > 0 ? parsedAc.clauses : issueNode?.metadata?.acClauses || [];
 
   const impact = computeDependencyImpact({
@@ -79,15 +79,21 @@ export async function discoverPoliciesAction(payload, context) {
     nodesCount: graph.nodes.length
   }));
 
-  return { gate, assignedWork: twg.userWorkItems, relatedAssignments: twg.userWorkItems.filter(item => twg.linkedIssues.some(link => link.key === item.key)), contextWarnings: twg.errors, ...buildDynamicPolicyContext({
-    issueKey,
-    policies,
-    activeLocks: activeLocks.filter(l => l.issueKey === issueKey),
-    acClauses,
-    linkedIssues: twg.linkedIssues || [],
-    twgUserWorkItems: twg.userWorkItems || [],
-    impactScore: impact.impactScore
-  }) };
+  return {
+    gate,
+    assignedWork: twg.userWorkItems,
+    relatedAssignments: twg.userWorkItems.filter(item => twg.linkedIssues.some(link => link.key === item.key)),
+    contextWarnings: twg.errors,
+    ...buildDynamicPolicyContext({
+      issueKey,
+      policies,
+      activeLocks,
+      acClauses,
+      linkedIssues: twg.linkedIssues || [],
+      twgUserWorkItems: twg.userWorkItems || [],
+      impactScore: impact.impactScore
+    })
+  };
 }
 
 /**
@@ -101,8 +107,12 @@ export async function acquireLockAction(payload, context) {
   }
 
   await requireEdit(issueKey);
-  const holderId = context?.accountId;
-  if (!holderId) throw Error('Sign in to reserve this issue.');
+  const rawAgentId = String(payload?.agentId || '').trim();
+  const accountId = String(context?.accountId || '').trim();
+  if (!accountId && !rawAgentId) throw Error('Sign in to reserve this issue.');
+  const holderId = rawAgentId && accountId
+    ? `${rawAgentId} (${accountId.slice(-6)})`
+    : (rawAgentId || accountId);
   const lockRes = await acquireSemanticLock({
     resourceKey,
     holderId,
@@ -134,20 +144,22 @@ export async function submitRationaleGateAction(payload, context) {
     return { error: 'issueKey is required.' };
   }
 
-  const { gate: gateResult, ledgerEntry, analysis: codeAnalysis } = await verifySubmission(issueKey, context?.accountId, {
+  const { gate: gateResult, ledgerEntry, analysis: codeAnalysis, twgSync, integrity } = await verifySubmission(issueKey, context?.accountId, {
+    agentId: String(payload?.agentId || '').trim() || undefined,
+    rationale: String(payload?.rationale || '').trim() || undefined,
     codeSnippet: String(payload.codeSnippet || ''), packageJsonText: String(payload.packageJson || ''),
     claimedFlags: { modifiedFiles: parseCsvOrArray(payload.modifiedFiles), addedPackages: parseCsvOrArray(payload.addedPackages),
       maskingVerified: payload.maskingVerified === true, hasTestEvidence: payload.hasTestEvidence === true,
       hasIdempotencyProof: payload.hasIdempotencyProof === true }
   }, true);
-  const integrity = await verifyStoredLedgerIntegrity();
   const appCtx = safeGetAppContext();
   console.info('[VeriGate:MCP:submitRationaleGate]', JSON.stringify({
     issueKey,
     installationId: appCtx.installationId,
     environmentType: appCtx.environmentType,
     entryId: ledgerEntry.entryId,
-    decision: gateResult.decision
+    decision: gateResult.decision,
+    teamworkGraphSynced: Boolean(twgSync?.synced)
   }));
 
   return {
@@ -164,7 +176,7 @@ export async function submitRationaleGateAction(payload, context) {
     provenanceEntryId: ledgerEntry.entryId,
     provenanceEntryHash: ledgerEntry.entryHash,
     ledgerMerkleRoot: integrity.merkleRoot,
-    teamworkGraphSynced: false
+    teamworkGraphSynced: Boolean(twgSync?.synced)
   };
 }
 
@@ -172,7 +184,6 @@ export async function submitRationaleGateAction(payload, context) {
  * Rovo & MCP Action 4: Bottleneck & Release Wave Solver (vg-solve-waves-bottlenecks)
  */
 export async function solvePortfolioAction(_payload, context) {
-  if (!await isAdmin()) throw Error('Portfolio access requires Jira administration.');
   const portfolio = await analyzePortfolioGovernance({
     persist: true,
     actorId: context?.accountId || 'rovo-agent'

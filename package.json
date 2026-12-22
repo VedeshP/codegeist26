@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --experimental-default-type=module --test tests/*.test.js"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",
@@ -13,6 +13,5 @@
     "@forge/sql": "^4.0.13",
     "@forge/teamwork-graph": "^5.5.0",
     "react": "^18.2.0"
-  },
-  "type": "module"
+  }
 }

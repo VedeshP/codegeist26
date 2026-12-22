@@ -3,8 +3,9 @@ import { extractAcceptanceCriteria } from '../core/adf.js';
 import { readiness } from '../core/readiness.js';
 import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
 import { loadGraphSnapshot, upsertArtifactNode } from '../db/graphRepository.js';
-import { listPolicies, seedDefaultPolicies, appendProvenanceEntry } from '../db/ledgerRepository.js';
+import { listPolicies, seedDefaultPolicies, appendProvenanceEntry, verifyStoredLedgerIntegrity } from '../db/ledgerRepository.js';
 import { broadcastLiveEvent } from '../db/concurrencyRepository.js';
+import { syncVerificationToTeamworkGraph } from '../triggers/twgConnector.js';
 
 export async function isAdmin() {
   const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
@@ -54,11 +55,23 @@ export async function verifySubmission(issueKey, actorId, input, agent = false) 
   const { gate, change, issue, analysis } = await issueState(issueKey, { ...input, actorId });
   const ledgerEntry = await appendProvenanceEntry({ issueKey, actorId, actorType: agent ? 'AI_AGENT' : 'HUMAN',
     eventType: agent ? 'MCP_RATIONALE_VERIFIED' : 'WORKBENCH_CODE_VERIFIED',
-    acTextOrHash: issue.contentHash, agentRationale: { codeDigest: change.codeDigest, artifactVersion: gate.artifactVersion },
+    acTextOrHash: issue.contentHash,
+    agentRationale: {
+      codeDigest: change.codeDigest,
+      artifactVersion: gate.artifactVersion,
+      ...(input.agentId ? { agentId: input.agentId } : {}),
+      ...(input.rationale ? { rationale: input.rationale } : {})
+    },
     payload: { decision: gate.decision, checks: gate.violations.map(v => v.policyId) } });
   await upsertArtifactNode({ ...issue, versionTag: change.codeDigest.slice(0, 12),
     contextQualityScore: gate.contextQualityScore, complianceStatus: gate.decision,
     metadata: { ...issue.metadata, changeManifest: change } });
+  const integrity = await verifyStoredLedgerIntegrity();
+  const twgSync = await syncVerificationToTeamworkGraph({
+    issueKey,
+    gateResult: gate,
+    merkleRoot: integrity.merkleRoot
+  });
   await broadcastLiveEvent('WORKBENCH_GATE_EVALUATED');
-  return { issueKey, analysis, gate, ledgerEntry };
+  return { issueKey, analysis, gate, ledgerEntry, twgSync, integrity };
 }

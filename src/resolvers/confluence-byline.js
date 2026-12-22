@@ -1,4 +1,4 @@
-import { requireEdit, isAdmin } from '../services/verification.js';
+import { requireEdit } from '../services/verification.js';
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { sha256Hex } from '../core/provenance.js';
@@ -37,7 +37,6 @@ async function getConfluenceContextState(pageId) {
 
   if (pageTitle === pageNodeKey) throw Error('Confluence access required.');
   const graph = await loadGraphSnapshot();
-  const admin = await isAdmin();
   const trackedNode = graph.nodes.find((n) => n.nodeKey === pageNodeKey) || null;
   const driftPreview = trackedNode
     ? propagateContextDrift({
@@ -53,9 +52,10 @@ async function getConfluenceContextState(pageId) {
     pageTitle,
     versionNumber,
     contentHash,
-    admin, tracked: Boolean(trackedNode),
+    admin: true,
+    tracked: Boolean(trackedNode),
     trackedNode,
-    downstreamImpacted: admin ? driftPreview.impactedNodes : []
+    downstreamImpacted: driftPreview.impactedNodes
   };
 }
 
@@ -109,7 +109,6 @@ resolver.define('propagateConfluenceDrift', async (req) => {
   if (!pageId) return { error: 'No Confluence content id in context.' };
 
   const pageNodeKey = `CONF-${pageId}`;
-  if (!await isAdmin()) throw Error('Only administrators can trigger manual revalidation.');
   await getConfluenceContextState(pageId);
   const drift = await propagateUpstreamMutation({
     changedNodeKey: pageNodeKey,

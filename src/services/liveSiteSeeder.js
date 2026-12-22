@@ -1,13 +1,15 @@
 import api, { route } from '@forge/api';
 import { buildVeriGateCommentAdf, extractAcceptanceCriteria } from '../core/adf.js';
 import { sha256Hex } from '../core/provenance.js';
+import { readiness } from '../core/readiness.js';
 import {
   analyzePortfolioGovernance,
+  loadGraphSnapshot,
   upsertArtifactNode,
   upsertDependencyEdge
 } from '../db/graphRepository.js';
-import { appendProvenanceEntry, seedDefaultPolicies } from '../db/ledgerRepository.js';
-import { acquireSemanticLock, broadcastLiveEvent } from '../db/concurrencyRepository.js';
+import { appendProvenanceEntry, listPolicies, seedDefaultPolicies } from '../db/ledgerRepository.js';
+import { acquireSemanticLock, broadcastLiveEvent, getQuorumForIssue, submitQuorumReview } from '../db/concurrencyRepository.js';
 
 /**
  * Creates real FinTech Jira issues and a linked Confluence PCI-DSS ADR page
@@ -176,6 +178,17 @@ export async function seedLiveJiraAndConfluenceArtifacts(accountId = 'system') {
     if (issueA) {
       summary.createdJiraIssues.push(issueA.key);
       const acA = extractAcceptanceCriteria(issueA.descAdf);
+      const manifestA = {
+        modifiedFiles: ['/payments/settle.ts'],
+        addedPackages: ['zod'],
+        maskingVerified: true,
+        hasIdempotencyProof: true,
+        hasTestEvidence: true,
+        parsed: true,
+        submittedBy: accountId,
+        codeDigest: sha256Hex('seeded-settle-ts-' + issueA.key),
+        rationale: 'Implemented Redis idempotency lock + masked PAN logs'
+      };
       await upsertArtifactNode({
         nodeKey: issueA.key,
         nodeType: 'JIRA_ISSUE',
@@ -188,19 +201,30 @@ export async function seedLiveJiraAndConfluenceArtifacts(accountId = 'system') {
           labels: issueA.labels,
           authorId: accountId,
           acClauses: acA.clauses,
-          quorumState: { authorId: accountId, reviewerId: 'sec-reviewer-peer', decision: 'APPROVED' },
-          changeManifest: {
-            modifiedFiles: ['/payments/settle.ts'],
-            addedPackages: ['zod'],
-            maskingVerified: true,
-            hasIdempotencyProof: true,
-            hasTestEvidence: true,
-            rationale: 'Implemented Redis idempotency lock + masked PAN logs'
-          }
+          changeManifest: manifestA
         }
       });
       await upsertDependencyEdge({ sourceKey: issueA.key, targetKey: confNodeKey, edgeType: 'GOVERNED_BY', weight: 30 });
       await upsertDependencyEdge({ sourceKey: issueA.key, targetKey: 'SVC-PAYMENTS', edgeType: 'MODIFIES_SERVICE', weight: 20 });
+
+      const [graphA, policiesA, existingQuorumA] = await Promise.all([
+        loadGraphSnapshot(),
+        listPolicies(true),
+        getQuorumForIssue(issueA.key)
+      ]);
+      const nodeA = graphA.nodes.find((n) => n.nodeKey === issueA.key);
+      if (nodeA) {
+        const evalA = readiness(graphA, nodeA, policiesA);
+        await submitQuorumReview({
+          issueKey: issueA.key,
+          authorId: accountId,
+          reviewerId: accountId === 'sec-reviewer-peer' ? 'sec-reviewer-lead' : 'sec-reviewer-peer',
+          artifactVersion: evalA.gate.artifactVersion,
+          expectedEtag: existingQuorumA?.etag || null,
+          decision: 'APPROVED',
+          notes: 'Seeded independent 4-eyes peer verification for live Jira item'
+        });
+      }
 
       await acquireSemanticLock({
         resourceKey: 'SVC-PAYMENTS',
