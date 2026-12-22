@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -26,9 +26,9 @@
     <small>Offline figure · Self-contained HTML + SVG · Zero external assets</small>
   </header>
   <div class="frame">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 784" role="img" aria-labelledby="sysarch-title sysarch-desc" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
-  <title id="sysarch-title">VeriGate System Architecture — Runs on Atlassian Zero-Egress</title>
-  <desc id="sysarch-desc">All five Atlassian Cloud and external IDE surfaces connect exclusively to Atlassian Forge runtime modules, Forge SQL (8 tables), Forge Realtime, Teamwork Graph, and native Jira/Confluence REST APIs with zero external servers or LLM backends.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 784" role="img" aria-labelledby="system-architecture-title system-architecture-desc" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
+  <title id="system-architecture-title">VeriGate System Architecture — Runs on Atlassian Zero-Egress</title>
+  <desc id="system-architecture-desc">All five Atlassian Cloud and external IDE surfaces connect exclusively to Atlassian Forge runtime modules, Forge SQL (8 tables), Forge Realtime, Teamwork Graph, and native Jira/Confluence REST APIs with zero external servers or LLM backends.</desc>
   <defs>
     <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M0 0L8 4L0 8Z" fill="#625e56"/>
@@ -40,16 +40,73 @@
       <path d="M0 0L8 4L0 8Z" fill="#b34118"/>
     </marker>
   </defs>
+
+  <!-- Canvas -->
   <rect width="1280" height="784" fill="#faf8f2"/>
+
+  <!-- Editorial Header -->
   <text x="40" y="40" font-size="14" font-weight="600" letter-spacing="2" fill="#272622">FIG. 02   /   RUNS ON ATLASSIAN   /   SYSTEM ARCHITECTURE</text>
   <text x="1240" y="40" font-size="14" text-anchor="end" fill="#625e56" font-family="'Geist Mono', Consolas, monospace">VeriGate · prod v2.10.0</text>
   <path d="M40 56H1240" stroke="#c9c4b9" stroke-width="1"/>
   <text x="40" y="104" font-size="40" font-family="'Instrument Serif', Georgia, serif" fill="#272622">Zero-egress governance inside Atlassian Forge.</text>
+
+  <!-- Column 1 Label -->
   <text x="40" y="148" font-size="12" font-weight="600" letter-spacing="1.6" fill="#625e56">01 · SURFACES &amp; AI CLIENTS</text>
-  <rect x="392" y="128" width="848" height="572" rx="8" fill="#f5f2ea" stroke="#c9c4b9" stroke-width="1" stroke-dasharray="6 4"/>
+
+  <!-- Trust Boundary: Runs on Atlassian -->
+  <rect x="392" y="128" width="848" height="568" rx="8" fill="#f5f2ea" stroke="#c9c4b9" stroke-width="1" stroke-dasharray="6 4"/>
   <text x="420" y="152" font-size="12" font-weight="600" letter-spacing="1.6" fill="#625e56">02 · FORGE RUNTIME (NODE.JS · ARM64 · 256 MB)</text>
-  <text x="892" y="152" font-size="12" font-weight="600" letter-spacing="1.6" fill="#625e56">03 · HOSTED PERSISTENCE &amp; GRAPH</text>
-  <text x="1216" y="152" font-size="11" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#b34118">RUNS ON ATLASSIAN</text>
+  <text x="892" y="152" font-size="12" font-weight="600" letter-spacing="1.6" fill="#625e56">03 · PERSISTENCE &amp; GRAPH</text>
+  <text x="1216" y="152" font-size="11" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">RUNS ON ATLASSIAN</text>
+
+  <!-- Orthogonal Connectors: Drawn before boxes (Section 6 Rules 1, 3, 4) -->
+  <!-- Column 1 -> Column 2 (non-crossing, r=8 rounded elbows, distinct attach ports >=12px apart) -->
+  <g fill="none" stroke="#625e56" stroke-width="1.25">
+    <!-- OpenCode -> MCP Gateway (straight) -->
+    <path d="M344 204H416" marker-end="url(#arr)"/>
+    <!-- Ask Rovo -> MCP Gateway (rounded elbow) -->
+    <path d="M344 300H360Q368 300 368 292V232Q368 224 376 224H416" marker-end="url(#arr)"/>
+    <!-- Jira Control Plane -> AST & Readiness (rounded elbow up) -->
+    <path d="M344 408H360Q368 408 368 400V312Q368 304 376 304H416" marker-end="url(#arr)"/>
+    <!-- Jira Issue Panel -> AST & Readiness (outer channel x=380, rounded elbow up) -->
+    <path d="M344 508H372Q380 508 380 500V340Q380 332 388 332H416" marker-end="url(#arr)"/>
+    <!-- Confluence Byline -> Async Worker (rounded elbow down) -->
+    <path d="M344 612H360Q368 612 368 620V632Q368 640 376 640H416" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- Internal Vertical Flow: Column 2 -->
+  <g fill="none" stroke="#b34118" stroke-width="1.5">
+    <path d="M616 252V268" marker-end="url(#arr-accent)"/>
+    <path d="M616 364V380" marker-end="url(#arr-accent)"/>
+    <path d="M616 472V488" marker-end="url(#arr-accent)"/>
+  </g>
+  <!-- Async Worker -> Graph Core (left-side internal rail with r=8 elbows) -->
+  <path d="M420 620H412Q404 620 404 612V440Q404 432 412 432H416" fill="none" stroke="#625e56" stroke-width="1.25" marker-end="url(#arr)"/>
+
+  <!-- Orthogonal Connectors: Column 2 <-> Column 3 (ports on Forge Realtime at y=500 and y=536, 36px apart) -->
+  <g fill="none" stroke="#625e56" stroke-width="1.25">
+    <!-- MCP Gateway <-> Teamwork Graph -->
+    <path d="M820 212H888" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+    <!-- AST & Readiness -> Forge SQL -->
+    <path d="M816 320H888" marker-end="url(#arr)"/>
+    <!-- Graph Core -> Forge SQL -->
+    <path d="M816 416H888" marker-end="url(#arr)"/>
+    <!-- Concurrency & Provenance (y=504) -> Forge SQL (y=400) via x=852 -->
+    <path d="M816 504H844Q852 504 852 496V408Q852 400 860 400H888" marker-end="url(#arr)"/>
+    <!-- Concurrency & Provenance (y=532) -> Forge Realtime (y=500) via x=868 -->
+    <path d="M816 532H860Q868 532 868 524V508Q868 500 876 500H888" marker-end="url(#arr)"/>
+    <!-- Async Worker (y=612) -> Forge Realtime (y=536) via x=852 -->
+    <path d="M816 612H844Q852 612 852 604V544Q852 536 860 536H888" marker-end="url(#arr)"/>
+    <!-- Async Worker <-> Jira/Confluence REST -->
+    <path d="M820 644H888" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- Bottom Return Path: Forge Realtime -> Jira/Confluence UI surfaces -->
+  <path d="M1216 512H1220Q1228 512 1228 520V684Q1228 692 1220 692H200Q192 692 192 684V656" fill="none" stroke="#625e56" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <rect x="576" y="680" width="284" height="20" rx="2" fill="#faf8f2"/>
+  <text x="718" y="694" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">LIVE UI REFRESH (verigate-live-events)</text>
+
+  <!-- Column 1: Surfaces (x=40, w=304) -->
   <g>
     <rect x="40" y="168" width="304" height="84" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="60" y="200" font-size="17" font-weight="600" fill="#272622">OpenCode / IDE Agent</text>
@@ -80,43 +137,55 @@
     <text x="60" y="620" font-size="13" fill="#625e56">VeriGate Policy Impact &amp; linking</text>
     <text x="60" y="640" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">confluence:contentBylineItem</text>
   </g>
+
+  <!-- Column 1 note -->
   <text x="40" y="712" font-size="11" fill="#625e56">Zero external servers, databases, CI runners, or LLM APIs.</text>
+
+  <!-- Column 2: Forge Runtime (x=420, w=396) -->
   <g>
     <rect x="420" y="168" width="396" height="84" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="440" y="198" font-size="17" font-weight="600" fill="#272622">Rovo &amp; Forge MCP Gateway</text>
     <text x="440" y="218" font-size="13" fill="#625e56">discover · lock · rationale-gate · solve-waves</text>
     <text x="440" y="238" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">src/rovo/actions.js (4 actions)</text>
   </g>
+
+  <!-- FOCAL NODE (single accent color) -->
   <g>
     <rect x="420" y="272" width="396" height="92" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1.5"/>
     <text x="440" y="302" font-size="17" font-weight="600" fill="#b34118">AST &amp; Readiness Engine</text>
     <text x="440" y="324" font-size="13" fill="#272622">@babel/parser · artifactVersion · CQS (40/35/25)</text>
     <text x="440" y="346" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">codeAnalyzer.js · readiness.js</text>
   </g>
+
   <g>
     <rect x="420" y="384" width="396" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="440" y="414" font-size="17" font-weight="600" fill="#272622">Graph &amp; Optimization Core</text>
     <text x="440" y="434" font-size="13" fill="#625e56">Reverse-BFS Drift · Impact · Min-Cut · Waves</text>
     <text x="440" y="454" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">src/core/graphAlgorithms.js</text>
   </g>
+
   <g>
     <rect x="420" y="492" width="396" height="88" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="440" y="522" font-size="17" font-weight="600" fill="#272622">Concurrency &amp; Provenance</text>
     <text x="440" y="542" font-size="13" fill="#625e56">Fencing Locks · Etag 4-Eyes · SHA-256 + Merkle</text>
     <text x="440" y="562" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">concurrency.js · provenance.js</text>
   </g>
+
   <g>
     <rect x="420" y="600" width="396" height="80" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="440" y="628" font-size="17" font-weight="600" fill="#272622">Async Governance Worker</text>
     <text x="440" y="648" font-size="13" fill="#625e56">Jira &amp; Confluence triggers → 900s queue</text>
     <text x="440" y="668" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">verigate-governance-queue</text>
   </g>
+
+  <!-- Column 3: Hosted Persistence & Graph (x=892, w=324) -->
   <g>
     <rect x="892" y="168" width="324" height="92" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="912" y="198" font-size="17" font-weight="600" fill="#272622">Teamwork Graph</text>
     <text x="912" y="218" font-size="13" fill="#625e56">Read assignments + publish audit docs</text>
     <text x="912" y="240" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">requestTeamworkGraph · setObjects</text>
   </g>
+
   <g>
     <rect x="892" y="280" width="324" height="164" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="912" y="310" font-size="17" font-weight="600" fill="#272622">Forge SQL (8 Tables)</text>
@@ -127,43 +196,22 @@
     <text x="912" y="410" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#272622">semantic_locks     quorum_approvals</text>
     <text x="912" y="432" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#272622">release_waves      ledger_head</text>
   </g>
+
   <g>
     <rect x="892" y="468" width="324" height="92" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="912" y="498" font-size="17" font-weight="600" fill="#272622">Forge Realtime</text>
     <text x="912" y="518" font-size="13" fill="#625e56">WebSocket UI refresh signals</text>
     <text x="912" y="540" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">verigate-live-events</text>
   </g>
+
   <g>
     <rect x="892" y="580" width="324" height="100" rx="4" fill="#faf8f2" stroke="#c9c4b9" stroke-width="1"/>
     <text x="912" y="610" font-size="17" font-weight="600" fill="#272622">Jira &amp; Confluence REST</text>
     <text x="912" y="630" font-size="13" fill="#625e56">Issues, comments &amp; policy pages</text>
     <text x="912" y="652" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">Jira REST v3 · Confluence v2</text>
   </g>
-  <g fill="none" stroke="#625e56" stroke-width="1.25">
-    <path d="M344 212H416" marker-end="url(#arr)"/>
-    <path d="M344 308H368V228H416" marker-end="url(#arr)"/>
-    <path d="M344 408H368V308H416" marker-end="url(#arr)"/>
-    <path d="M344 508H380V336H416" marker-end="url(#arr)"/>
-    <path d="M344 612H368V640H416" marker-end="url(#arr)"/>
-  </g>
-  <g fill="none" stroke="#b34118" stroke-width="1.5">
-    <path d="M616 252V268" marker-end="url(#arr-accent)"/>
-    <path d="M616 364V380" marker-end="url(#arr-accent)"/>
-    <path d="M616 472V488" marker-end="url(#arr-accent)"/>
-  </g>
-  <path d="M420 620H404V432H416" fill="none" stroke="#625e56" stroke-width="1.25" marker-end="url(#arr)"/>
-  <g fill="none" stroke="#625e56" stroke-width="1.25">
-    <path d="M820 212H888" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
-    <path d="M816 320H888" marker-end="url(#arr)"/>
-    <path d="M816 416H888" marker-end="url(#arr)"/>
-    <path d="M816 516H856V396H888" marker-end="url(#arr)"/>
-    <path d="M816 540H888" marker-end="url(#arr)"/>
-    <path d="M816 616H856V548H888" marker-end="url(#arr)"/>
-    <path d="M820 644H888" marker-start="url(#arr-start)" marker-end="url(#arr)"/>
-  </g>
-  <path d="M1216 512H1228V692H192V656" fill="none" stroke="#625e56" stroke-width="1" stroke-dasharray="5 4" marker-end="url(#arr)"/>
-  <rect x="524" y="680" width="388" height="20" fill="#faf8f2"/>
-  <text x="718" y="694" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">verigate-live-events refresh signal → Jira &amp; Confluence UI</text>
+
+  <!-- Footer -->
   <path d="M40 724H1240" stroke="#c9c4b9" stroke-width="1"/>
   <text x="40" y="756" font-size="14" fill="#625e56">Verified via forge eligibility -e production · App ID: 9815aba8-88f3-40b8-9466-80f4015bae70</text>
   <text x="1240" y="756" font-size="14" text-anchor="end" fill="#625e56">Advisory control plane · No hard merge block</text>

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 784" role="img" aria-labelledby="govseq-title govseq-desc" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
-  <title id="govseq-title">VeriGate End-to-End Developer and Governance Sequence</title>
-  <desc id="govseq-desc">Six-step sequence from policy discovery and fencing-token locking through AST blocking, code remediation, independent 4-eyes peer approval in Jira, and Confluence policy drift invalidation.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 784" role="img" aria-labelledby="governance-sequence-title governance-sequence-desc" fill="#272622" font-family="Geist, 'Segoe UI', Arial, sans-serif">
+  <title id="governance-sequence-title">VeriGate End-to-End Developer and Governance Sequence</title>
+  <desc id="governance-sequence-desc">Six-step sequence from policy discovery and fencing-token locking through AST blocking, code remediation, independent 4-eyes peer approval in Jira, and Confluence policy drift invalidation.</desc>
   <defs>
     <marker id="seq-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M0 0L8 4L0 8Z" fill="#272622"/>
@@ -22,10 +22,9 @@
   <path d="M40 56H1240" stroke="#c9c4b9" stroke-width="1"/>
   <text x="40" y="104" font-size="40" font-family="'Instrument Serif', Georgia, serif" fill="#272622">From agent coding to drift invalidation.</text>
 
-  <!-- Focal Row Band: Step 6 Policy Drift (subtle warm tint, single accent rule) -->
-  <rect x="40" y="604" width="1200" height="84" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1"/>
-  <!-- Highlight subtle band for Step 3 Blocked -->
+  <!-- Subtle neutral band for Step 3 Blocked & Coral focal band for Step 6 Drift -->
   <rect x="40" y="388" width="1200" height="60" rx="4" fill="#f3efe6"/>
+  <rect x="40" y="604" width="1200" height="84" rx="4" fill="#fce6d7" stroke="#b34118" stroke-width="1"/>
 
   <!-- Lifelines (7 actors, centers every 176px starting at x=112) -->
   <g stroke="#d7d2c7" stroke-width="1" stroke-dasharray="4 4">
@@ -72,58 +71,67 @@
   <!-- Step 1: Discover Policies -->
   <g>
     <path d="M112 228H284" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="116" y="220" font-size="12" font-weight="600">1. vg-discover-policies (PAY-102)</text>
-    <path d="M288 260H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
-    <text x="284" y="252" font-size="11" text-anchor="end" fill="#625e56">Policies · Jira AC · TWG links · Active locks</text>
+    <text x="200" y="218" font-size="11" font-weight="600" text-anchor="middle">1. vg-discover-policies (PAY-102)</text>
+    <path d="M288 262H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
+    <text x="200" y="252" font-size="11" text-anchor="middle" fill="#625e56">Policies · AC · TWG · Locks</text>
   </g>
 
   <!-- Step 2: Acquire Lock + Collision note -->
   <g>
     <path d="M112 304H284" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="116" y="296" font-size="12" font-weight="600">2. vg-acquire-lock (SVC-PAYMENTS)</text>
-    <path d="M288 336H636" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="462" y="328" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">Lease TTL (900s) + monotonic fencingToken #N</text>
-    <rect x="668" y="320" width="296" height="28" rx="4" fill="#eeebe4" stroke="#c9c4b9" stroke-width="1"/>
-    <text x="816" y="338" font-size="11" text-anchor="middle" fill="#625e56">2nd agent on SVC-PAYMENTS collides cleanly</text>
+    <text x="200" y="294" font-size="11" font-weight="600" text-anchor="middle">2. vg-acquire-lock (SVC-PAYMENTS)</text>
+    <path d="M288 340H636" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <rect x="332" y="318" width="260" height="16" rx="2" fill="#faf8f2"/>
+    <text x="462" y="330" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">Lease TTL (900s) + token #N</text>
+    <rect x="668" y="322" width="296" height="28" rx="4" fill="#eeebe4" stroke="#c9c4b9" stroke-width="1"/>
+    <text x="816" y="340" font-size="11" text-anchor="middle" fill="#625e56">2nd agent on SVC-PAYMENTS collides cleanly</text>
   </g>
 
   <!-- Step 3: Submit buggy code -> BLOCKED -->
   <g>
-    <path d="M112 412H460" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="116" y="404" font-size="12" font-weight="600">3. vg-submit-rationale-gate (buggy webhook.js)</text>
-    <path d="M464 436H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
-    <text x="460" y="428" font-size="11" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#b34118">BLOCKED · PCI-4.0-LOG · PCI-4.0-DEP · AGENT-DISCREPANCY</text>
+    <path d="M112 414H460" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <rect x="126" y="394" width="324" height="16" rx="2" fill="#f3efe6"/>
+    <text x="288" y="406" font-size="11" font-weight="600" text-anchor="middle">3. vg-submit-rationale-gate (buggy webhook.js)</text>
+    <path d="M464 438H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
+    <rect x="122" y="418" width="332" height="16" rx="2" fill="#f3efe6"/>
+    <text x="288" y="430" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">BLOCKED · PCI-4.0-LOG · DEP · DISCREPANCY</text>
   </g>
 
   <!-- Step 4: Remediate & re-submit -> HOLD -->
   <g>
     <path d="M112 480H460" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="116" y="472" font-size="12" font-weight="600">4. Fix code · npm test (2/2) · Re-submit</text>
-    <path d="M464 504H636" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <rect x="144" y="460" width="288" height="16" rx="2" fill="#faf8f2"/>
+    <text x="288" y="472" font-size="11" font-weight="600" text-anchor="middle">4. Fix code · npm test (2/2) · Re-submit</text>
+    <path d="M464 506H636" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
     <text x="550" y="496" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">SHA-256 + Merkle + TWG</text>
-    <path d="M464 528H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
-    <text x="460" y="520" font-size="11" text-anchor="end" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">HOLD · Code rules PASS · Awaiting SOC2-CC8.1-4EYES</text>
+    <path d="M464 532H116" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
+    <rect x="132" y="512" width="312" height="16" rx="2" fill="#faf8f2"/>
+    <text x="288" y="524" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#625e56">HOLD · Code PASS · Awaiting 4-Eyes</text>
   </g>
 
   <!-- Step 5: Independent Peer Approval in Jira -->
   <g>
     <path d="M992 568H644" fill="none" stroke="#272622" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-    <text x="988" y="560" font-size="12" font-weight="600" text-anchor="end">5. Confirm tests &amp; approve (author ≠ reviewer)</text>
-    <path d="M640 592H988" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
-    <text x="644" y="584" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#272622">PASS · pinned to exact artifactVersion</text>
+    <rect x="654" y="548" width="324" height="16" rx="2" fill="#faf8f2"/>
+    <text x="816" y="560" font-size="11" font-weight="600" text-anchor="middle">5. Confirm tests &amp; approve (author ≠ reviewer)</text>
+    <path d="M640 594H988" fill="none" stroke="#625e56" stroke-width="1.25" stroke-dasharray="5 3" marker-end="url(#seq-muted)"/>
+    <rect x="692" y="574" width="248" height="16" rx="2" fill="#faf8f2"/>
+    <text x="816" y="586" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#272622">PASS · pinned to artifactVersion</text>
   </g>
 
-  <!-- Step 6: Confluence Policy Edit -> Reverse-BFS Drift -->
+  <!-- Step 6: Confluence Policy Edit -> Reverse-BFS Drift (FOCAL) -->
   <g>
-    <path d="M1168 632H644" fill="none" stroke="#b34118" stroke-width="1.75" marker-end="url(#seq-accent)"/>
-    <text x="1160" y="624" font-size="12" font-weight="600" text-anchor="end" fill="#b34118">6. Policy edit (v3 → v4) → Reverse-BFS Drift</text>
-    <path d="M640 664H812" fill="none" stroke="#b34118" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seq-accent)"/>
-    <text x="648" y="656" font-size="11" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">Prior approval STALE → HOLD</text>
+    <path d="M1168 634H644" fill="none" stroke="#b34118" stroke-width="1.75" marker-end="url(#seq-accent)"/>
+    <rect x="760" y="612" width="288" height="16" rx="2" fill="#fce6d7"/>
+    <text x="904" y="624" font-size="11" font-weight="600" text-anchor="middle" fill="#b34118">6. Policy edit (v3 → v4) → Reverse-BFS Drift</text>
+    <path d="M640 666H812" fill="none" stroke="#b34118" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#seq-accent)"/>
+    <rect x="646" y="646" width="164" height="16" rx="2" fill="#fce6d7"/>
+    <text x="728" y="658" font-size="11" text-anchor="middle" font-family="'Geist Mono', Consolas, monospace" fill="#a33a15">Approval STALE → HOLD</text>
   </g>
 
-  <!-- Small Step Pills on Right Margin of Row 6 -->
-  <rect x="896" y="648" width="268" height="28" rx="4" fill="#faf8f2" stroke="#b34118" stroke-width="1"/>
-  <text x="1030" y="666" font-size="11" text-anchor="middle" fill="#a33a15">Code unchanged · Renewal required in Jira</text>
+  <!-- Small Step Pill on Right Margin of Row 6 -->
+  <rect x="896" y="650" width="268" height="28" rx="4" fill="#faf8f2" stroke="#b34118" stroke-width="1"/>
+  <text x="1030" y="668" font-size="11" text-anchor="middle" fill="#a33a15">Code unchanged · Renewal required in Jira</text>
 
   <!-- Footer Legend -->
   <path d="M40 724H1240" stroke="#c9c4b9" stroke-width="1"/>
