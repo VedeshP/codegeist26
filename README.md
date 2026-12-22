@@ -55,6 +55,8 @@ AI coding agents (`Rovo Dev`, Cursor, Claude Code) accelerate FinTech developmen
 
 ## Judge Testing Guide (Zero-Config Setup)
 
+See [DEMO_SETUP_AND_JUDGE_GUIDE.md](./DEMO_SETUP_AND_JUDGE_GUIDE.md) for full setup instructions (Atlassian site demo, Code & Gate Workbench, Provenance Explorer, Rovo Agent, OpenCode MCP setup, and runnable `demo-fintech-payments-service`).
+
 1. **Install via Shareable Installation Link** into both **Jira** and **Confluence** on your test site.
 2. **Open Jira → Apps → VeriGate Control Plane:**
    * Click **`Load FinTech Scenario & Solve`** to populate sample FinTech work items (`PAY-101`, `PAY-102`, `KYC-201`), policies, dependency edges, and immediately inspect:
@@ -82,4 +84,4 @@ AI coding agents (`Rovo Dev`, Cursor, Claude Code) accelerate FinTech developmen
 ```bash
 npm test
 ```
-Runs 14 deterministic unit tests covering SHA-256 hash-chain verification, Merkle roots & proofs, ADF AC extraction, incremental reverse-BFS drift propagation, FinTech policy evaluation, minimum-cut bottleneck solving, conflict-graph wave scheduling, fencing-token locks, 4-eyes quorum, and dynamic MCP policy compilation.
+Runs 18 deterministic unit tests covering static code & package scanning, SHA-256 hash-chain verification, Merkle roots & proofs, ADF AC extraction, incremental reverse-BFS drift propagation, FinTech policy evaluation, minimum-cut bottleneck solving, conflict-graph wave scheduling, fencing-token locks, 4-eyes quorum, and dynamic MCP policy compilation.

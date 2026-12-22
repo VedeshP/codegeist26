@@ -4,7 +4,9 @@
   "private": true,
   "description": "Runnable FinTech settlement & webhook service used to demonstrate VeriGate static code compliance vs. unit tests.",
   "scripts": {
-    "test": "node --experimental-default-type=module --test test/*.test.js"
+    "test": "node --experimental-default-type=module --test test/*.test.js",
+    "reset:buggy": "node scripts/demo-state.mjs buggy",
+    "apply:fix": "node scripts/demo-state.mjs fixed"
   },
   "dependencies": {
     "crypto-js": "^4.2.0",
