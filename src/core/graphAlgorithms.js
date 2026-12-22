@@ -244,21 +244,19 @@ export function evaluateFinTechGate({
           framework: policy.framework,
           severity: policy.severity,
           status: 'BLOCKED',
-          reason: `Unapproved dependency added without Security ADR exemption: ${flagged.join(', ')}`
+          reason: `Remove or replace blocked dependencies: ${flagged.join(', ')}`
         });
       } else {
         passedControls.push({
           policyId: policy.policyId,
           framework: policy.framework,
-          reason: 'All declared dependencies comply with approved FinTech package allowlist.'
+          reason: 'No declared dependency matched the blocked list.'
         });
       }
     } else if (policy.ruleType === 'IDEMPOTENCY_REQUIRED') {
-      const applies =
+      const applies = modifiedFiles.some(f => /payments|checkout|ledger/i.test(f)) ||
         (cfg.appliesToLabels || []).some((l) => normalizedLabels.includes(l)) ||
         /payment|settlement|refund|ledger|transfer/i.test(fullAcText);
-      const keywords = cfg.requiredKeywords || ['idempotency'];
-      const acMentionsIdempotency = keywords.some((kw) => fullAcText.includes(kw.toLowerCase()));
 
       if (applies && !hasIdempotencyProof) {
         violations.push({
@@ -287,7 +285,7 @@ export function evaluateFinTechGate({
           framework: policy.framework,
           severity: policy.severity,
           status: 'HOLD',
-          reason: 'Pending independent 4-eyes reviewer approval (author != reviewer required).'
+          reason: 'Ask another Jira editor to check the tests and approve this version.'
         });
       } else if (cfg.requireTestEvidence && !hasTestEvidence) {
         violations.push({
@@ -301,7 +299,7 @@ export function evaluateFinTechGate({
         passedControls.push({
           policyId: policy.policyId,
           framework: policy.framework,
-          reason: `4-eyes quorum satisfied by ${quorumState.reviewerId} with test evidence.`
+          reason: `Independent reviewer confirmed tests.`
         });
       }
     } else if (policy.ruleType === 'CHANGE_FREEZE_GUARD') {
@@ -326,7 +324,7 @@ export function evaluateFinTechGate({
         passedControls.push({
           policyId: policy.policyId,
           framework: policy.framework,
-          reason: 'No active SEV-1 incident or freeze-window conflict.'
+          reason: 'No conflict found in tracked incident and freeze data.'
         });
       }
     } else if (policy.ruleType === 'REGEX_CODE_GUARD') {
@@ -334,7 +332,10 @@ export function evaluateFinTechGate({
       let triggered = false;
       let detail = '';
 
-      if (cfg.forbiddenRegex) {
+      if (changeManifest.customChecks?.[policy.policyId] !== undefined) {
+        triggered = changeManifest.customChecks[policy.policyId];
+        detail = 'Review the submitted code against this custom policy.';
+      } else if (cfg.forbiddenRegex) {
         const re = new RegExp(cfg.forbiddenRegex, 'i');
         const match = scanTarget.match(re);
         if (match) {
@@ -443,7 +444,7 @@ export function evaluateFinTechGate({
 }
 
 /**
- * Algorithm 3: Minimum-Cut Bottleneck Evidence Solver.
+ * Algorithm 3: Greedy shared blocker ranking.
  * Models missing approvals / open incidents / drifted ADRs as a bipartite blocking graph
  * and computes a greedy weighted hitting-set so leads see the single highest-leverage
  * action that unblocks the maximum number of held FinTech work items.

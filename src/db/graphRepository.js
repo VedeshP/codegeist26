@@ -1,3 +1,4 @@
+import { readiness } from '../core/readiness.js';
 import { randomUUID } from 'node:crypto';
 import { sql } from '@forge/sql';
 import { ensureSchema } from './migrations.js';
@@ -6,8 +7,6 @@ import {
   sha256Hex
 } from '../core/provenance.js';
 import {
-  computeDependencyImpact,
-  evaluateFinTechGate,
   propagateContextDrift,
   scheduleReleaseWaves,
   solveBottleneckEvidence
@@ -186,7 +185,7 @@ export async function propagateUpstreamMutation({ changedNodeKey, actorId = 'sys
  * Runs full FinTech Gate + Dependency Impact + Bottleneck Solver + Release Wave Scheduler
  * across all stored JIRA_ISSUE nodes and persists the Wave Schedule snapshot.
  */
-export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' } = {}) {
+export async function analyzePortfolioGovernance({ actorId = 'verigate-engine', persist = false } = {}) {
   await ensureSchema();
   let policies = await listPolicies(true);
   if (policies.length === 0) {
@@ -202,48 +201,9 @@ export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' }
   const waveInputs = [];
 
   for (const issue of issueNodes) {
-    const meta = issue.metadata || {};
-    const impact = computeDependencyImpact({
-      rootKey: issue.nodeKey,
-      nodes,
-      edges,
-      activeLockCounts
-    });
-
-    const outEdges = edges.filter((e) => e.sourceKey === issue.nodeKey);
-    const linkedAdrs = outEdges
-      .map((e) => nodeMap.get(e.targetKey))
-      .filter((n) => n && (n.nodeType === 'CONFLUENCE_ADR' || n.nodeType === 'CONFLUENCE_POLICY'))
-      .map((n) => ({
-        nodeKey: n.nodeKey,
-        title: n.title,
-        status: n.metadata?.adrStatus || n.complianceStatus
-      }));
-
-    const openIncidents = outEdges
-      .map((e) => nodeMap.get(e.targetKey))
-      .filter((n) => n && n.nodeType === 'JSM_INCIDENT' && n.complianceStatus !== 'RESOLVED')
-      .map((n) => n.nodeKey);
-
-    const staleDriftReasons = issue.complianceStatus === 'DRIFT_DETECTED'
-      ? ['Upstream Confluence ADR/Policy updated after initial snapshot']
-      : [];
-
-    const gate = evaluateFinTechGate({
-      issueKey: issue.nodeKey,
-      summary: issue.title,
-      acClauses: meta.acClauses || [],
-      labels: meta.labels || [],
-      policies,
-      linkedAdrs,
-      openIncidents,
-      activeFreezeWindow: Boolean(meta.activeFreezeWindow),
-      propagationScore: impact.impactScore,
-      staleDriftReasons,
-      quorumState: quorumByIssue[issue.nodeKey] || meta.quorumState || { authorId: meta.authorId || 'dev-1', reviewerId: null, decision: 'PENDING' },
-      changeManifest: meta.changeManifest || {}
-    });
-
+    const outEdges = edges.filter(e => e.sourceKey === issue.nodeKey);
+    const { gate, impact, linkedAdrs, openIncidents } = readiness(
+      { nodes, edges, activeLockCounts, quorumByIssue }, issue, policies);
     evaluations.push({ ...gate, impact });
 
     if (gate.decision !== 'PASS') {
@@ -261,7 +221,7 @@ export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' }
     const dependsOn = outEdges
       .filter((e) => e.edgeType === 'BLOCKS' || e.edgeType === 'DEPENDS_ON')
       .map((e) => e.targetKey)
-      .filter((k) => nodeMap.get(k)?.nodeType === 'JIRA_ISSUE');
+      .filter((k) => !nodeMap.has(k) || nodeMap.get(k).nodeType === 'JIRA_ISSUE');
 
     const sharedResources = outEdges
       .filter((e) => e.edgeType === 'MODIFIES_SERVICE' || e.edgeType === 'GOVERNED_BY')
@@ -283,7 +243,7 @@ export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' }
   const waveRunId = `wave_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
   const merkleRoot = buildMerkleRoot(evaluations.map((e) => sha256Hex(e)));
 
-  await sql
+  if (persist) await sql
     .prepare(
       `INSERT INTO release_waves (wave_run_id, merkle_root, schedule_json, created_by)
        VALUES (?, ?, ?, ?)`
@@ -298,31 +258,4 @@ export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' }
     bottlenecks,
     waveSchedule
   };
-}
-
-/**
- * Resets active locks, quorum approvals, and graph nodes/edges for clean demo rehearsals
- * while preserving the cryptographic provenance_ledger chain and TWG connection record.
- */
-export async function resetPortfolioSandbox({ actorId = 'demo-reset' } = {}) {
-  await ensureSchema();
-
-  await Promise.all([
-    sql.prepare(`DELETE FROM semantic_locks`).execute(),
-    sql.prepare(`DELETE FROM quorum_approvals`).execute(),
-    sql.prepare(`DELETE FROM dependency_edges`).execute(),
-    sql.prepare(`DELETE FROM artifact_nodes WHERE node_key <> 'SYSTEM-TWG-CONNECTION'`).execute()
-  ]);
-
-  await appendProvenanceEntry({
-    issueKey: 'SYSTEM-RESET',
-    actorId,
-    actorType: 'HUMAN',
-    eventType: 'DEMO_SANDBOX_RESET',
-    acTextOrHash: 'Reset portfolio graph, semantic locks, and quorum state for fresh demo run',
-    agentRationale: { preservedLedgerChain: true, preservedTwgConnection: true },
-    payload: { resetAt: new Date().toISOString() }
-  });
-
-  return { ok: true };
 }

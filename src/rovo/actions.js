@@ -1,28 +1,21 @@
+import { verifySubmission, issueState, isAdmin, requireEdit } from '../services/verification.js';
 import { getAppContext } from '@forge/api';
 import { extractAcceptanceCriteria } from '../core/adf.js';
-import { analyzeCodeSubmission } from '../core/codeAnalyzer.js';
-import { computeDependencyImpact, evaluateFinTechGate } from '../core/graphAlgorithms.js';
-import { sha256Hex } from '../core/provenance.js';
+import { computeDependencyImpact } from '../core/graphAlgorithms.js';
 import {
   acquireSemanticLock,
-  broadcastLiveEvent,
-  getQuorumForIssue,
   listActiveLocks,
-  submitQuorumReview
 } from '../db/concurrencyRepository.js';
 import {
   analyzePortfolioGovernance,
   loadGraphSnapshot,
-  upsertArtifactNode
 } from '../db/graphRepository.js';
 import {
-  appendProvenanceEntry,
   listPolicies,
   seedDefaultPolicies,
   verifyStoredLedgerIntegrity
 } from '../db/ledgerRepository.js';
 import { fetchTeamworkContext } from '../services/teamworkGraphService.js';
-import { syncVerificationToTeamworkGraph } from '../triggers/twgConnector.js';
 
 function parseCsvOrArray(val) {
   if (!val) return [];
@@ -49,7 +42,7 @@ import { buildDynamicPolicyContext } from '../core/policyContext.js';
  * Rovo & MCP Action 1: Dynamic Policy Compiler (vg-discover-policies)
  */
 export async function discoverPoliciesAction(payload, context) {
-  const issueKey = String(payload?.issueKey || '').trim();
+  const issueKey = String(payload?.issueKey || '').trim().toUpperCase();
   if (!issueKey) {
     return { error: 'issueKey is required (e.g., PAY-101).' };
   }
@@ -63,6 +56,8 @@ export async function discoverPoliciesAction(payload, context) {
     fetchTeamworkContext({ issueKey, accountId: context?.accountId })
   ]);
 
+  if (!twg.issue) throw Error("Jira access required.");
+  const { gate } = await issueState(issueKey);
   const parsedAc = extractAcceptanceCriteria(twg.issue?.description || '');
   const issueNode = graph.nodes.find((n) => n.nodeKey === issueKey);
   const acClauses = parsedAc.clauses.length > 0 ? parsedAc.clauses : issueNode?.metadata?.acClauses || [];
@@ -84,15 +79,15 @@ export async function discoverPoliciesAction(payload, context) {
     nodesCount: graph.nodes.length
   }));
 
-  return buildDynamicPolicyContext({
+  return { gate, assignedWork: twg.userWorkItems, relatedAssignments: twg.userWorkItems.filter(item => twg.linkedIssues.some(link => link.key === item.key)), contextWarnings: twg.errors, ...buildDynamicPolicyContext({
     issueKey,
     policies,
-    activeLocks,
+    activeLocks: activeLocks.filter(l => l.issueKey === issueKey),
     acClauses,
     linkedIssues: twg.linkedIssues || [],
     twgUserWorkItems: twg.userWorkItems || [],
     impactScore: impact.impactScore
-  });
+  }) };
 }
 
 /**
@@ -100,12 +95,14 @@ export async function discoverPoliciesAction(payload, context) {
  */
 export async function acquireLockAction(payload, context) {
   const resourceKey = String(payload?.resourceKey || payload?.issueKey || '').trim();
-  const issueKey = String(payload?.issueKey || resourceKey).trim();
+  const issueKey = String(payload?.issueKey || resourceKey).trim().toUpperCase();
   if (!resourceKey) {
     return { error: 'resourceKey and issueKey are required.' };
   }
 
-  const holderId = String(payload?.agentId || context?.accountId || 'rovo-agent');
+  await requireEdit(issueKey);
+  const holderId = context?.accountId;
+  if (!holderId) throw Error('Sign in to reserve this issue.');
   const lockRes = await acquireSemanticLock({
     resourceKey,
     holderId,
@@ -132,115 +129,18 @@ export async function acquireLockAction(payload, context) {
  * Rovo & MCP Action 3: Agent Rationale Provenance + FinTech Gate Verifier (vg-submit-rationale-gate)
  */
 export async function submitRationaleGateAction(payload, context) {
-  const issueKey = String(payload?.issueKey || '').trim();
+  const issueKey = String(payload?.issueKey || '').trim().toUpperCase();
   if (!issueKey) {
     return { error: 'issueKey is required.' };
   }
 
-  let policies = await listPolicies(true);
-  if (policies.length === 0) policies = await seedDefaultPolicies();
-
-  const [graph, quorum, twg] = await Promise.all([
-    loadGraphSnapshot(),
-    getQuorumForIssue(issueKey),
-    fetchTeamworkContext({ issueKey, accountId: context?.accountId })
-  ]);
-
-  const issueNode = graph.nodes.find((n) => n.nodeKey === issueKey);
-  const parsedAc = extractAcceptanceCriteria(twg.issue?.description || '');
-  const acClauses = parsedAc.clauses.length > 0 ? parsedAc.clauses : issueNode?.metadata?.acClauses || [];
-
-  const claimedManifest = {
-    modifiedFiles: parseCsvOrArray(payload?.modifiedFiles),
-    addedPackages: parseCsvOrArray(payload?.addedPackages),
-    logStatements: parseCsvOrArray(payload?.logStatements),
-    hasIdempotencyProof: Boolean(payload?.hasIdempotencyProof),
-    hasTestEvidence: Boolean(payload?.hasTestEvidence),
-    maskingVerified: Boolean(payload?.maskingVerified),
-    rationale: String(payload?.rationale || 'Submitted via Rovo/MCP agent')
-  };
-
-  const codeAnalysis = analyzeCodeSubmission({
-    codeSnippet: payload?.codeSnippet || '',
-    packageJsonText: payload?.packageJson || '',
-    claimedFlags: claimedManifest,
-    defaultFilePath: claimedManifest.modifiedFiles[0] || `/payments/${issueKey.toLowerCase()}.js`
-  });
-
-  const changeManifest = codeAnalysis.hasRealCode ? codeAnalysis.derivedManifest : claimedManifest;
-
-  const impact = computeDependencyImpact({
-    rootKey: issueKey,
-    nodes: graph.nodes,
-    edges: graph.edges,
-    activeLockCounts: graph.activeLockCounts
-  });
-
-  const existingMeta = issueNode?.metadata || {};
-  const gateResult = evaluateFinTechGate({
-    issueKey,
-    summary: twg.issue?.summary || issueNode?.title || issueKey,
-    acClauses,
-    labels: twg.issue?.labels || existingMeta.labels || ['payments'],
-    policies,
-    openIncidents: [],
-    propagationScore: impact.impactScore,
-    quorumState: quorum || existingMeta.quorumState || { authorId: twg.issue?.authorId || 'dev-1', reviewerId: null, decision: 'PENDING' },
-    changeManifest
-  });
-
-  await upsertArtifactNode({
-    nodeKey: issueKey,
-    nodeType: 'JIRA_ISSUE',
-    title: twg.issue?.summary || issueNode?.title || issueKey,
-    versionTag: sha256Hex(changeManifest).slice(0, 10),
-    contentHash: parsedAc.acHash || sha256Hex(issueKey),
-    contextQualityScore: gateResult.contextQualityScore,
-    complianceStatus: gateResult.decision,
-    metadata: {
-      ...existingMeta,
-      acClauses,
-      changeManifest
-    }
-  });
-
-  const actorId = String(payload?.agentId || context?.accountId || 'rovo-mcp-agent');
-  const ledgerEntry = await appendProvenanceEntry({
-    issueKey,
-    actorId,
-    actorType: 'AI_AGENT',
-    eventType: 'MCP_RATIONALE_VERIFIED',
-    acTextOrHash: parsedAc.acHash || issueKey,
-    agentRationale: {
-      rationale: changeManifest.rationale,
-      modifiedFiles: changeManifest.modifiedFiles,
-      addedPackages: changeManifest.addedPackages,
-      codeDigest: codeAnalysis.hasRealCode ? codeAnalysis.codeDigest : null,
-      scannedLines: codeAnalysis.totalLinesScanned,
-      discrepancies: codeAnalysis.discrepancies
-    },
-    payload: {
-      decision: gateResult.decision,
-      confidenceScore: gateResult.confidenceScore,
-      lineFindings: codeAnalysis.lineFindings,
-      violations: gateResult.violations
-    }
-  });
-
+  const { gate: gateResult, ledgerEntry, analysis: codeAnalysis } = await verifySubmission(issueKey, context?.accountId, {
+    codeSnippet: String(payload.codeSnippet || ''), packageJsonText: String(payload.packageJson || ''),
+    claimedFlags: { modifiedFiles: parseCsvOrArray(payload.modifiedFiles), addedPackages: parseCsvOrArray(payload.addedPackages),
+      maskingVerified: payload.maskingVerified === true, hasTestEvidence: payload.hasTestEvidence === true,
+      hasIdempotencyProof: payload.hasIdempotencyProof === true }
+  }, true);
   const integrity = await verifyStoredLedgerIntegrity();
-  const twgSync = await syncVerificationToTeamworkGraph({
-    issueKey,
-    gateResult,
-    merkleRoot: integrity.merkleRoot
-  });
-
-  await broadcastLiveEvent('MCP_GATE_VERIFIED', {
-    issueKey,
-    decision: gateResult.decision,
-    confidenceScore: gateResult.confidenceScore,
-    entryHash: ledgerEntry.entryHash
-  });
-
   const appCtx = safeGetAppContext();
   console.info('[VeriGate:MCP:submitRationaleGate]', JSON.stringify({
     issueKey,
@@ -264,7 +164,7 @@ export async function submitRationaleGateAction(payload, context) {
     provenanceEntryId: ledgerEntry.entryId,
     provenanceEntryHash: ledgerEntry.entryHash,
     ledgerMerkleRoot: integrity.merkleRoot,
-    teamworkGraphSynced: twgSync.synced
+    teamworkGraphSynced: false
   };
 }
 
@@ -272,7 +172,9 @@ export async function submitRationaleGateAction(payload, context) {
  * Rovo & MCP Action 4: Bottleneck & Release Wave Solver (vg-solve-waves-bottlenecks)
  */
 export async function solvePortfolioAction(_payload, context) {
+  if (!await isAdmin()) throw Error('Portfolio access requires Jira administration.');
   const portfolio = await analyzePortfolioGovernance({
+    persist: true,
     actorId: context?.accountId || 'rovo-agent'
   });
 
@@ -284,23 +186,4 @@ export async function solvePortfolioAction(_payload, context) {
     releaseWaves: portfolio.waveSchedule.waves,
     deferredBlocked: portfolio.waveSchedule.deferredBlocked
   };
-}
-
-/**
- * Rovo Action 5: 4-Eyes Separation-of-Duties Quorum Action (vg-record-quorum)
- */
-export async function recordQuorumAction(payload, context) {
-  const issueKey = String(payload?.issueKey || '').trim();
-  const reviewerId = String(context?.accountId || payload?.reviewerId || '').trim();
-  if (!issueKey || !reviewerId) {
-    return { error: 'issueKey and reviewerId context are required.' };
-  }
-
-  return submitQuorumReview({
-    issueKey,
-    authorId: String(payload?.authorId || 'dev-alice'),
-    reviewerId,
-    decision: payload?.decision === 'REJECTED' ? 'REJECTED' : 'APPROVED',
-    notes: String(payload?.notes || 'Reviewed via Rovo Agent action')
-  });
 }

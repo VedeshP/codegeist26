@@ -1,22 +1,13 @@
-# VeriGate Privacy & Data Handling Policy
+# VeriGate data handling
 
-**Effective Date:** December 21, 2026  
-**Product:** VeriGate (Atlassian Forge Application)
+Use synthetic data on a dedicated test site. Do not submit secrets, genuine cardholder data or confidential source code.
 
-## 1. Runs on Atlassian Architecture
-VeriGate is built natively on **Atlassian Forge** using Atlassian-hosted Node.js compute, **Forge SQL**, **Forge Events**, **Forge Realtime**, and **Atlassian Rovo / Teamwork Graph**.
+The guided example is computed in memory using synthetic inputs. Live checks inspect submitted JavaScript or TypeScript and package text in Forge. New verification records contain digests, submitting and reviewing accounts, issue keys, file paths, detected dependency names, field categories, line numbers, policy results and timestamps. New submissions omit raw source and log snippets. Existing records from older builds are not automatically removed.
 
-* **Zero External Data Egress:** VeriGate does not transmit, store, or process Jira, Confluence, or user data on any external third-party servers.
-* **Tenant Isolation & Data Residency:** All governance metadata, semantic intent locks, quorum approvals, and SHA-256 provenance ledger entries are persisted inside your Atlassian-managed Forge SQL database scoped strictly to your site installation.
+Jira event processing can store issue summaries, labels, links, acceptance criteria and account IDs. Confluence synchronization stores policy titles, versions and content hashes. The installation uses Forge SQL. History persists across reviews. No automatic record expiry or per-record deletion interface is provided.
 
-## 2. Data Accessed & Permissions
-VeriGate requests only the OAuth 2.0 scopes declared in `manifest.yml` required to:
-* Read Jira work items, Acceptance Criteria, and issue links, and post structured compliance verdict comments when requested by a user.
-* Read and optionally seed Confluence FinTech ADR/Policy pages and detect page revision drift.
-* Query Atlassian Teamwork Graph context (`requestTeamworkGraph`) on behalf of the active user (`asUser()`) and optionally publish audit verification documents via `graph:connector` when explicitly enabled by a site administrator.
+The Jira panel checks issue access. Site-wide portfolio and audit views require Jira administration. These views aggregate data across the installation and may include metadata from restricted projects. Use a test site whose data can be shared with its administrators. Posting a verdict publishes its summary as a Jira comment. Global refresh notifications carry event type and time.
 
-## 3. Data Retention & Removal
-Uninstalling VeriGate from your Atlassian site removes access immediately and triggers Atlassian's standard Forge installation storage cleanup lifecycle.
+Teamwork Graph queries use the active user's context. No audit documents are published by this build. External coding clients and model providers have separate data-handling policies. Only connect trusted clients.
 
-## 4. Support Contact
-For questions or support requests, open an issue in the project repository (`https://github.com/VedeshP/codegeist26`) or contact `vedeshskp@gmail.com`.
+Contact the project team through https://github.com/VedeshP/codegeist26/issues without including confidential data.

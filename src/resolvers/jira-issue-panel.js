@@ -1,9 +1,8 @@
+import { issueState, requireEdit } from '../services/verification.js';
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
-import { buildVeriGateCommentAdf, extractAcceptanceCriteria } from '../core/adf.js';
-import { evaluateFinTechGate, computeDependencyImpact } from '../core/graphAlgorithms.js';
-import { appendProvenanceEntry, listPolicies, seedDefaultPolicies, getLedgerEntries } from '../db/ledgerRepository.js';
-import { loadGraphSnapshot, upsertArtifactNode } from '../db/graphRepository.js';
+import { buildVeriGateCommentAdf } from '../core/adf.js';
+import { appendProvenanceEntry, getLedgerEntries } from '../db/ledgerRepository.js';
 import {
   acquireSemanticLock,
   getQuorumForIssue,
@@ -14,84 +13,18 @@ import {
 const resolver = new Resolver();
 
 async function evaluateLiveIssue(issueKey, accountId) {
-  let policies = await listPolicies(true);
-  if (policies.length === 0) {
-    policies = await seedDefaultPolicies();
-  }
-
-  let issueData = null;
-  try {
-    const res = await api
-      .asUser()
-      .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,labels,creator,reporter,issuelinks`);
-    if (res.ok) issueData = await res.json();
-  } catch (err) {
-    console.warn('Live Jira fetch skipped:', err?.message || err);
-  }
-
-  const fields = issueData?.fields || {};
-  const parsedAc = extractAcceptanceCriteria(fields.description || '');
-  const authorId = fields.reporter?.accountId || fields.creator?.accountId || accountId || 'jira-author';
-
-  if (issueData) {
-    await upsertArtifactNode({
-      nodeKey: issueKey,
-      nodeType: 'JIRA_ISSUE',
-      title: fields.summary || issueKey,
-      versionTag: parsedAc.acHash.slice(0, 10),
-      contentHash: parsedAc.acHash,
-      complianceStatus: 'PENDING',
-      metadata: {
-        labels: fields.labels || [],
-        authorId,
-        acClauses: parsedAc.clauses
-      }
-    });
-  }
-
-  const [graph, locks, quorum, ledger] = await Promise.all([
-    loadGraphSnapshot(),
-    listActiveLocks(),
-    getQuorumForIssue(issueKey),
-    getLedgerEntries({ issueKey, limit: 10 })
-  ]);
-
-  const impact = computeDependencyImpact({
-    rootKey: issueKey,
-    nodes: graph.nodes,
-    edges: graph.edges,
-    activeLockCounts: graph.activeLockCounts
-  });
-
-  const issueNode = graph.nodes.find((n) => n.nodeKey === issueKey);
-  const meta = issueNode?.metadata || {};
-
-  const gate = evaluateFinTechGate({
-    issueKey,
-    summary: fields.summary || issueNode?.title || issueKey,
-    acClauses: parsedAc.clauses.length > 0 ? parsedAc.clauses : meta.acClauses || [],
-    labels: fields.labels || meta.labels || [],
-    policies,
-    linkedAdrs: [],
-    openIncidents: [],
-    propagationScore: impact.impactScore,
-    staleDriftReasons:
-      issueNode?.complianceStatus === 'DRIFT_DETECTED'
-        ? ['Upstream Confluence ADR/Policy updated after initial snapshot']
-        : [],
-    quorumState: quorum || meta.quorumState || { authorId, reviewerId: null, decision: 'PENDING' },
-    changeManifest: meta.changeManifest || {}
-  });
-
+  const { gate, impact, issue, change } = await issueState(issueKey);
+  const [locks, quorum, ledger] = await Promise.all([listActiveLocks(), getQuorumForIssue(issueKey), getLedgerEntries({ issueKey, limit: 10 })]);
+  const authorId = change.submittedBy;
   return {
     issueKey,
     authorId,
-    acClauses: parsedAc.clauses,
-    gate,
-    impact,
-    quorum,
+    acClauses: issue.metadata.acClauses,
+    gate: { ...gate, canReview: gate.canReview && authorId !== accountId },
+    impact: { impactScore: impact.impactScore },
+    quorum: quorum && { ...quorum, decision: quorum.artifactVersion === gate.artifactVersion && !gate.stale ? quorum.decision : "STALE" },
     activeLocks: locks.filter((l) => l.issueKey === issueKey || l.resourceKey === issueKey),
-    ledger
+    ledger: ledger.map(({entryId, eventType, timestampIso, entryHash}) => ({entryId, eventType, timestampIso, entryHash}))
   };
 }
 
@@ -104,8 +37,9 @@ resolver.define('getIssueGateStatus', async (req) => {
 resolver.define('acquireIssueLock', async (req) => {
   const issueKey = req.context?.extension?.issue?.key || req.payload?.issueKey;
   const accountId = req.context?.accountId || 'jira-user';
+  await requireEdit(issueKey);
   const lockResult = await acquireSemanticLock({
-    resourceKey: req.payload?.resourceKey || issueKey,
+    resourceKey: issueKey,
     holderId: accountId,
     holderType: 'HUMAN',
     issueKey,
@@ -117,15 +51,16 @@ resolver.define('acquireIssueLock', async (req) => {
 
 resolver.define('approveIssueQuorum', async (req) => {
   const issueKey = req.context?.extension?.issue?.key || req.payload?.issueKey;
-  const reviewerId = req.context?.accountId || 'reviewer';
-  const authorId = req.payload?.authorId || 'unknown-author';
+  const reviewerId = req.context.accountId;
+  await requireEdit(issueKey);
+  const { gate, change } = await issueState(issueKey);
+  if (!reviewerId || !gate.canReview || gate.artifactVersion !== req.payload?.artifactVersion || !change.submittedBy) {
+    throw Error('Refresh to review the current implementation and resolve outstanding findings.');
+  }
   const quorumResult = await submitQuorumReview({
-    issueKey,
-    authorId,
-    reviewerId,
-    decision: req.payload?.decision || 'APPROVED',
-    expectedEtag: req.payload?.expectedEtag || null,
-    notes: '4-eyes review submitted from Jira Issue Panel'
+    issueKey, reviewerId, authorId: change.submittedBy, artifactVersion: gate.artifactVersion,
+    decision: 'APPROVED', expectedEtag: req.payload.expectedEtag || null,
+    notes: 'Independent reviewer confirmed test evidence for this version.'
   });
   const state = await evaluateLiveIssue(issueKey, reviewerId);
   return { quorumResult, ...state };

@@ -2,6 +2,5 @@ export {
   discoverPoliciesAction,
   acquireLockAction,
   submitRationaleGateAction,
-  solvePortfolioAction,
-  recordQuorumAction
+  solvePortfolioAction
 } from './rovo/actions';

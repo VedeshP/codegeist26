@@ -25,7 +25,6 @@ import { invoke, realtime } from '@forge/bridge';
 import CodeWorkbenchView from './components/CodeWorkbenchView';
 import ExecutionTraceView from './components/ExecutionTraceView';
 import ProvenanceChainView from './components/ProvenanceChainView';
-import AlgorithmTelemetryView from './components/AlgorithmTelemetryView';
 
 const LIVE_CHANNEL = 'verigate-live-events';
 
@@ -82,19 +81,9 @@ const evaluationHead = {
 const bottleneckHead = {
   cells: [
     { key: 'rank', content: 'Rank', width: 10 },
-    { key: 'blocker', content: 'Minimum-Cut Blocker', width: 52 },
+    { key: 'blocker', content: 'Shared blocker', width: 52 },
     { key: 'count', content: 'Unblocks', width: 12 },
     { key: 'tickets', content: 'Affected Items', width: 26 }
-  ]
-};
-
-const lockHead = {
-  cells: [
-    { key: 'resource', content: 'Resource', width: 22 },
-    { key: 'holder', content: 'Holder', width: 28 },
-    { key: 'issue', content: 'Work Item', width: 14 },
-    { key: 'mode', content: 'Mode', width: 18 },
-    { key: 'token', content: 'Fencing Token', width: 18 }
   ]
 };
 
@@ -123,23 +112,20 @@ const formatScoreAppearance = (score) => {
 };
 
 const App = () => {
-  const [activeView, setActiveView] = useState('overview');
+  const [activeView, setActiveView] = useState('demo');
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [lastDrift, setLastDrift] = useState(null);
   const [liveBanner, setLiveBanner] = useState(null);
-  const [lockNotice, setLockNotice] = useState(null);
-  const [seedNotice, setSeedNotice] = useState(null);
   const [policyNotice, setPolicyNotice] = useState(null);
   const [lastCodeEval, setLastCodeEval] = useState(null);
   const [executionTrace, setExecutionTrace] = useState([]);
   const [selectedInspection, setSelectedInspection] = useState(null);
 
   // Runtime policy authoring form state
-  const [newPolicyId, setNewPolicyId] = useState('FINTECH-NO-SECRETS');
-  const [newFramework, setNewFramework] = useState('PCI-DSS-4.0');
+  const [newPolicyId, setNewPolicyId] = useState('CUSTOM-NO-SECRETS');
+  const [newFramework, setNewFramework] = useState('INTERNAL-PAYMENTS');
   const [newTitle, setNewTitle] = useState('Block hardcoded API keys or demo secrets in payment handlers');
   const [newRuleType, setNewRuleType] = useState('REGEX_CODE_GUARD');
   const [newSeverity, setNewSeverity] = useState('CRITICAL');
@@ -187,39 +173,14 @@ const App = () => {
   const runAction = async (fnName, payload = {}) => {
     setBusy(true);
     setError(null);
-    setLockNotice(null);
     setPolicyNotice(null);
     try {
       const res = await invoke(fnName, payload);
-      if (res.drift) setLastDrift(res.drift);
       if (res.codeEvaluation) setLastCodeEval(res.codeEvaluation);
       if (res.inspection !== undefined) setSelectedInspection(res.inspection);
       if (Array.isArray(res.executionTrace)) setExecutionTrace(res.executionTrace);
       if (res.authoredPolicyId) {
         setPolicyNotice(`Policy ${res.authoredPolicyId} saved to Forge SQL and sealed in provenance_ledger.`);
-      }
-      if (res.lockResult) {
-        setLockNotice({
-          appearance: res.lockResult.acquired ? 'success' : 'error',
-          title: res.lockResult.acquired ? 'Semantic Intent Lock Acquired' : 'Concurrent Lock Collision Detected',
-          text: `${res.lockResult.reason} (Fencing Token: #${res.lockResult.fencingToken})`
-        });
-      }
-      if (res.quorumResult && !res.quorumResult.ok) {
-        setLockNotice({
-          appearance: 'error',
-          title: `4-Eyes Quorum Blocked (${res.quorumResult.code})`,
-          text: res.quorumResult.reason
-        });
-      }
-      if (res.seedSummary) {
-        setSeedNotice(res.seedSummary);
-      }
-      if (res.resetComplete) {
-        setLastDrift(null);
-        setLastCodeEval(null);
-        setSeedNotice(null);
-        setPolicyNotice('Demo graph, locks, and quorum state reset cleanly (provenance chain preserved). Click "Load FinTech Scenario & Solve" or "Seed Live Jira + Confluence Demo".');
       }
       setStatus((prev) => ({
         ...prev,
@@ -229,6 +190,7 @@ const App = () => {
         portfolio: res.portfolio ?? prev?.portfolio,
         activeLocks: res.activeLocks ?? prev?.activeLocks
       }));
+      return true;
     } catch (err) {
       setError(err?.message || `Action ${fnName} failed`);
     } finally {
@@ -345,118 +307,18 @@ const App = () => {
     ]
   }));
 
-  const lockRows = activeLocks.map((l) => ({
-    key: l.resourceKey,
-    cells: [
-      { key: 'resource', content: <Code>{l.resourceKey}</Code> },
-      { key: 'holder', content: `${l.holderType}: ${l.holderId}` },
-      { key: 'issue', content: <Lozenge>{l.issueKey}</Lozenge> },
-      { key: 'mode', content: <Lozenge appearance="moved">{l.lockMode}</Lozenge> },
-      { key: 'token', content: <Badge appearance="primary">{`#${l.fencingToken}`}</Badge> }
-    ]
-  }));
-
   return (
     <Box paddingBlock="space.300" paddingInline="space.400">
       <Stack space="space.300">
         <Box xcss={cardBoxStyle}>
           <Stack space="space.200">
-            <Stack space="space.075">
-              <Inline space="space.150" alignBlock="center" shouldWrap>
-                <Heading as="h1">VeriGate FinTech Control Plane</Heading>
-                <Lozenge appearance="inprogress">PCI-DSS 4.0 · SOC 2 CC8.1 · DORA</Lozenge>
-              </Inline>
-              <Text color="color.text.subtle">
-                Static FinTech code verifier, hash-chained provenance ledger, reverse-BFS drift propagation, fencing-token locks, 4-eyes quorum, and real-time event streaming.
-              </Text>
-            </Stack>
-
-            <Inline space="space.150" shouldWrap>
-              <Button
-                appearance={activeView === 'overview' ? 'primary' : 'default'}
-                onClick={() => setActiveView('overview')}
-              >
-                Control Plane Overview
-              </Button>
-              <Button
-                appearance={activeView === 'workbench' ? 'primary' : 'default'}
-                onClick={() => setActiveView('workbench')}
-              >
-                Code & Gate Workbench
-              </Button>
-              <Button
-                appearance={activeView === 'provenance' ? 'primary' : 'default'}
-                onClick={() => {
-                  setActiveView('provenance');
-                  if (!selectedInspection && entries.length > 0) {
-                    runAction('inspectProvenanceEntry', { entryId: entries[0].entryId });
-                  }
-                }}
-              >
-                Provenance Chain Explorer ({entries.length})
-              </Button>
-              <Button
-                appearance={activeView === 'algorithms' ? 'primary' : 'default'}
-                onClick={() => setActiveView('algorithms')}
-              >
-                Algorithm Telemetry
-              </Button>
-              <Button
-                appearance={activeView === 'trace' ? 'primary' : 'default'}
-                onClick={() => setActiveView('trace')}
-              >
-                Backend Execution Trace ({executionTrace.length})
-              </Button>
-            </Inline>
-
-            <Inline space="space.150" shouldWrap>
-              <Button
-                appearance="primary"
-                isDisabled={busy}
-                onClick={() => runAction('seedSamplePortfolioGraph')}
-              >
-                {busy ? 'Running...' : 'Load FinTech Scenario & Solve'}
-              </Button>
-              <Button
-                appearance="default"
-                isDisabled={busy}
-                onClick={() => runAction('seedLiveAtlassianArtifacts')}
-              >
-                Seed Live Jira + Confluence Demo
-              </Button>
-              <Button
-                appearance="warning"
-                isDisabled={busy}
-                onClick={() => runAction('simulatePolicyDrift', { nodeKey: 'ADR-PCI-14' })}
-              >
-                Simulate PCI ADR Drift
-              </Button>
-              <Button
-                appearance="subtle"
-                isDisabled={busy}
-                onClick={() =>
-                  runAction('recordAuditCheck', {
-                    issueKey: 'PAY-101',
-                    summary: 'Verified FinTech policy bundle and ledger integrity'
-                  })
-                }
-              >
-                Sign Checkpoint
-              </Button>
-              <Button
-                appearance="subtle"
-                isDisabled={busy}
-                onClick={loadStatus}
-              >
-                Refresh Live State
-              </Button>
-              <Button
-                appearance="subtle"
-                isDisabled={busy}
-                onClick={() => runAction('resetDemoSandbox')}
-              >
-                Reset Demo State
-              </Button>
+            <Heading as="h1">VeriGate · Payment readiness</Heading>
+            <Text>Review payment changes against Jira requirements, linked policies and peer evidence.</Text>
+            <Inline space="space.100" shouldWrap>
+              {Object.entries({ overview: 'Overview', workbench: 'Verify change', demo: 'Try the example',
+                ...(status?.admin ? { provenance: 'Evidence', trace: 'Diagnostics' } : {}) }).map(([id,label]) =>
+                <Button key={id} appearance={activeView === id ? 'primary' : 'default'} onClick={() => setActiveView(id)}>{label}</Button>)}
+              <Button appearance="subtle" isDisabled={busy} onClick={loadStatus}>Refresh</Button>
             </Inline>
           </Stack>
         </Box>
@@ -475,41 +337,13 @@ const App = () => {
         )}
 
         {liveBanner && (
-          <SectionMessage appearance="discovery" title="Real-Time Event Stream (@forge/realtime)">
+          <SectionMessage appearance="discovery" title="Activity updated">
             <Text>{liveBanner}</Text>
           </SectionMessage>
         )}
 
-        {lockNotice && (
-          <SectionMessage appearance={lockNotice.appearance} title={lockNotice.title}>
-            <Text>{lockNotice.text}</Text>
-          </SectionMessage>
-        )}
-
-        {seedNotice && (
-          <SectionMessage appearance="success" title="Live Atlassian Artifacts Provisioned">
-            <Text>
-              Jira Issues: {seedNotice.createdJiraIssues?.join(', ') || 'None'} | Confluence ADR:{' '}
-              {seedNotice.createdConfluencePage?.nodeKey || 'Fallback ADR-PCI-14'}
-              {seedNotice.warnings?.length ? ` (${seedNotice.warnings.join('; ')})` : ''}
-            </Text>
-          </SectionMessage>
-        )}
-
-        {lastDrift && (
-          <SectionMessage
-            appearance="warning"
-            title={`Incremental Drift Propagated from ${lastDrift.changedNodeKey}`}
-          >
-            <Text>
-              Invalidated {lastDrift.totalImpacted} downstream item(s):{' '}
-              {lastDrift.impactedNodes.map((n) => `${n.nodeKey} (hop ${n.hopDistance})`).join(', ') || 'None'}
-            </Text>
-          </SectionMessage>
-        )}
-
-        {activeView === 'workbench' && (
-          <CodeWorkbenchView
+        {['demo','workbench'].includes(activeView) && (
+          <CodeWorkbenchView key={activeView} demo={activeView === 'demo'}
             busy={busy}
             lastCodeEval={lastCodeEval}
             onEvaluateCode={(payload) => runAction('evaluateCodeInWorkbench', payload)}
@@ -527,19 +361,19 @@ const App = () => {
           />
         )}
 
-        {activeView === 'algorithms' && (
-          <AlgorithmTelemetryView
-            portfolio={portfolio}
-            lastDrift={lastDrift}
-            busy={busy}
-            onPreviewDrift={(nodeKey) => runAction('simulatePolicyDrift', { nodeKey })}
-          />
-        )}
 
         {activeView === 'trace' && <ExecutionTraceView executionTrace={executionTrace} />}
 
-        {activeView === 'overview' && (
+        {activeView === 'overview' && !status?.admin && <Text>Verify a change or open a Jira issue for its current decision. Portfolio history requires Jira administration.</Text>}
+        {activeView === 'overview' && status?.admin && (
           <Stack space="space.300">
+            <Heading as="h2">Needs attention</Heading>
+            {!evaluations.length && <Text>Verify a Jira change to start tracking payment work.</Text>}
+            {!!evaluations.length && evaluations.every(e => e.decision === 'PASS') && <Text>All tracked changes passed the configured checks.</Text>}
+            {evaluations.filter(e => e.decision !== 'PASS').slice(0,5).map(e =>
+              <SectionMessage key={e.issueKey} appearance={e.decision === 'BLOCKED' ? 'error' : 'warning'} title={e.issueKey + ' · ' + e.decision}>
+                <Text>{e.violations[0]?.reason}</Text>
+              </SectionMessage>)}
             {integrity && (
               <Inline space="space.200" grow="fill" shouldWrap>
                 <Box xcss={metricCardStyle}>
@@ -614,8 +448,8 @@ const App = () => {
             <Box xcss={cardBoxStyle}>
               <Tabs id="verigate-tabs">
                 <TabList>
-                  <Tab>Governance & Waves ({evaluations.length})</Tab>
-                  <Tab>Locks & 4-Eyes Quorum ({activeLocks.length})</Tab>
+                  <Tab>Release readiness ({evaluations.length})</Tab>
+
                   <Tab>FinTech Policy Pack ({policies.length})</Tab>
                   <Tab>Provenance Ledger ({entries.length})</Tab>
                 </TabList>
@@ -631,14 +465,14 @@ const App = () => {
                             rows={evalRows}
                             rowsPerPage={10}
                             isFixedSize
-                            emptyView={<Text>Click "Load FinTech Scenario & Solve" above to evaluate work items.</Text>}
+                            emptyView={<Text>Verify a Jira change to see it here.</Text>}
                           />
                         </Stack>
                       </Box>
 
                       <Box xcss={metricCardStyle}>
                         <Stack space="space.150">
-                          <Heading as="h2">Minimum-Cut Bottleneck Solver (Highest-Leverage Unblocks)</Heading>
+                          <Heading as="h2">Shared blockers</Heading>
                           <DynamicTable
                             head={bottleneckHead}
                             rows={bottleneckRows}
@@ -651,7 +485,7 @@ const App = () => {
 
                       <Box xcss={metricCardStyle}>
                         <Stack space="space.150">
-                          <Heading as="h2">Conflict-Graph Release Wave Schedule</Heading>
+                          <Heading as="h2">Release schedule</Heading>
                           {waves.length === 0 ? (
                             <Text color="color.text.subtle">No schedulable waves computed yet.</Text>
                           ) : (
@@ -671,7 +505,7 @@ const App = () => {
                             </Stack>
                           )}
                           {deferredBlocked.length > 0 && (
-                            <SectionMessage appearance="error" title={`Deferred (Blocked): ${deferredBlocked.length} item(s)`}>
+                            <SectionMessage appearance="error" title={`Deferred: ${deferredBlocked.length} item(s)`}>
                               <Text>{deferredBlocked.map((d) => `${d.issueKey}: ${d.reason}`).join(' | ')}</Text>
                             </SectionMessage>
                           )}
@@ -681,81 +515,6 @@ const App = () => {
                   </Box>
                 </TabPanel>
 
-                <TabPanel>
-                  <Box paddingBlockStart="space.250">
-                    <Stack space="space.250">
-                      <Inline space="space.150" shouldWrap>
-                        <Button
-                          appearance="primary"
-                          isDisabled={busy}
-                          onClick={() =>
-                            runAction('acquireLock', {
-                              resourceKey: 'SVC-PAYMENTS',
-                              holderId: 'agent-rovo-dev',
-                              holderType: 'AI_AGENT',
-                              issueKey: 'PAY-101'
-                            })
-                          }
-                        >
-                          Acquire Lock: Rovo Dev (PAY-101)
-                        </Button>
-                        <Button
-                          appearance="warning"
-                          isDisabled={busy}
-                          onClick={() =>
-                            runAction('acquireLock', {
-                              resourceKey: 'SVC-PAYMENTS',
-                              holderId: 'agent-cursor-2',
-                              holderType: 'AI_AGENT',
-                              issueKey: 'PAY-102'
-                            })
-                          }
-                        >
-                          Simulate Colliding Agent (PAY-102)
-                        </Button>
-                        <Button
-                          appearance="subtle"
-                          isDisabled={busy}
-                          onClick={() =>
-                            runAction('releaseLock', {
-                              resourceKey: 'SVC-PAYMENTS',
-                              holderId: 'agent-rovo-dev'
-                            })
-                          }
-                        >
-                          Release Lock
-                        </Button>
-                        <Button
-                          appearance="subtle"
-                          isDisabled={busy}
-                          onClick={() =>
-                            runAction('submitQuorum', {
-                              issueKey: 'PAY-102',
-                              authorId: 'dev-alice',
-                              reviewerId: 'dev-alice',
-                              decision: 'APPROVED'
-                            })
-                          }
-                        >
-                          Test Self-Approval Block (4-Eyes)
-                        </Button>
-                      </Inline>
-
-                      <Box xcss={metricCardStyle}>
-                        <Stack space="space.150">
-                          <Heading as="h2">Active Semantic Intent Locks</Heading>
-                          <DynamicTable
-                            head={lockHead}
-                            rows={lockRows}
-                            rowsPerPage={10}
-                            isFixedSize
-                            emptyView={<Text>No active semantic intent locks.</Text>}
-                          />
-                        </Stack>
-                      </Box>
-                    </Stack>
-                  </Box>
-                </TabPanel>
 
                 <TabPanel>
                   <Box paddingBlockStart="space.250">

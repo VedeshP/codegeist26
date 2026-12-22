@@ -19,7 +19,7 @@ test('compliant settlement enforces idempotency replay and masks PAN', async () 
   assert.equal(replay.status, 'REPLAYED');
 });
 
-test('non-compliant webhook handler passes functional unit test despite PCI violations', () => {
+test('webhook accepts the transaction in either demonstration state', () => {
   const res = handleSettlementWebhook({
     txId: 'tx_99',
     pan: '4111111111119999'

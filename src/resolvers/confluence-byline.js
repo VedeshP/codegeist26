@@ -1,3 +1,4 @@
+import { requireEdit, isAdmin } from '../services/verification.js';
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { sha256Hex } from '../core/provenance.js';
@@ -34,7 +35,9 @@ async function getConfluenceContextState(pageId) {
     console.warn('Confluence page lookup skipped:', err?.message || err);
   }
 
+  if (pageTitle === pageNodeKey) throw Error('Confluence access required.');
   const graph = await loadGraphSnapshot();
+  const admin = await isAdmin();
   const trackedNode = graph.nodes.find((n) => n.nodeKey === pageNodeKey) || null;
   const driftPreview = trackedNode
     ? propagateContextDrift({
@@ -50,9 +53,9 @@ async function getConfluenceContextState(pageId) {
     pageTitle,
     versionNumber,
     contentHash,
-    tracked: Boolean(trackedNode),
+    admin, tracked: Boolean(trackedNode),
     trackedNode,
-    downstreamImpacted: driftPreview.impactedNodes
+    downstreamImpacted: admin ? driftPreview.impactedNodes : []
   };
 }
 
@@ -67,6 +70,8 @@ resolver.define('registerConfluenceAdr', async (req) => {
   const accountId = req.context?.accountId || 'confluence-user';
   if (!pageId) return { error: 'No Confluence content id in context.' };
 
+  const issueKey = String(req.payload.issueKey || '').trim().toUpperCase();
+  await requireEdit(issueKey);
   const current = await getConfluenceContextState(pageId);
   await upsertArtifactNode({
     nodeKey: current.pageNodeKey,
@@ -78,20 +83,7 @@ resolver.define('registerConfluenceAdr', async (req) => {
     metadata: { pageId: String(pageId), adrStatus: 'ACCEPTED' }
   });
 
-  // Link to any existing tracked Jira issues if none yet
-  const graph = await loadGraphSnapshot();
-  const existingOut = graph.edges.filter((e) => e.targetKey === current.pageNodeKey);
-  if (existingOut.length === 0) {
-    const firstIssue = graph.nodes.find((n) => n.nodeType === 'JIRA_ISSUE');
-    if (firstIssue) {
-      await upsertDependencyEdge({
-        sourceKey: firstIssue.nodeKey,
-        targetKey: current.pageNodeKey,
-        edgeType: 'GOVERNED_BY',
-        weight: 30
-      });
-    }
-  }
+  await upsertDependencyEdge({ sourceKey: issueKey, targetKey: current.pageNodeKey, edgeType: 'GOVERNED_BY', weight: 30 });
 
   await appendProvenanceEntry({
     issueKey: current.pageNodeKey,
@@ -117,6 +109,8 @@ resolver.define('propagateConfluenceDrift', async (req) => {
   if (!pageId) return { error: 'No Confluence content id in context.' };
 
   const pageNodeKey = `CONF-${pageId}`;
+  if (!await isAdmin()) throw Error('Only administrators can trigger manual revalidation.');
+  await getConfluenceContextState(pageId);
   const drift = await propagateUpstreamMutation({
     changedNodeKey: pageNodeKey,
     actorId: accountId,
