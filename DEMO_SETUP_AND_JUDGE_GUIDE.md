@@ -66,32 +66,27 @@ To reset `src/webhook.js` and `package.json` back to the pre-fix state between d
 npm run reset:buggy
 ```
 
-### Connecting OpenCode via Atlassian Rovo MCP Server
-<!-- TODO: Verify organization admin has enabled Rovo MCP Server + VeriGate FinTech MCP under Atlassian Admin -> Apps -> Connected Apps -->
-1. Add the Atlassian remote MCP server in **OpenCode** (v2.x `opencode.json` or CLI):
+### Connecting OpenCode via VeriGate's Forge MCP Server (`rovo:mcp`)
+
+> **Important:** `https://mcp.atlassian.com/v2/mcp` only exposes Atlassian's built-in Jira/Confluence tools. Custom Forge `rovo:mcp` tools live on your app's dedicated Forge MCP endpoint:
+> `https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70`
+
+1. **Enable External MCP Tool Exposure in Atlassian Admin (One-Time Site Setting):**
+   - Go to **Atlassian Administration (`https://admin.atlassian.com`) → Apps → Sites → [Your Site] → Connected apps**.
+   - Select **VeriGate** (check under both Jira and Confluence if listed separately) → scroll to **Tools** → under **Expose tools to MCP-compatible apps**, click **Enable tools**.
+2. **Use the included root `opencode.json` + `.opencode/skills/verigate-fintech-coding/SKILL.md` (already configured in `codegeist26/`):**
+   Because OpenCode anchors its project root to `.git` (`codegeist26/`), root `opencode.json` wires **`verigate-mcp`** (`https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70`) and **`atlassian-rovo`** (`https://mcp.atlassian.com/v2/mcp`) AND locks `permission.edit` so OpenCode can **only** write inside `demo-fintech-payments-service/` (VeriGate's product source under `src/`, `manifest.yml`, `tests/` stays strictly read-only!).
+   If adding manually via CLI:
    ```bash
+   opencode mcp add verigate-mcp --url https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70
    opencode mcp add atlassian-rovo --url https://mcp.atlassian.com/v2/mcp
    ```
-   Or in `opencode.json` (OpenCode v2.x):
-   ```json
-   {
-     "$schema": "https://opencode.ai/config.json",
-     "mcp": {
-       "servers": {
-         "atlassian-rovo": {
-           "type": "remote",
-           "url": "https://mcp.atlassian.com/v2/mcp"
-         }
-       }
-     }
-   }
-   ```
-2. Verify and complete OAuth 2.1 login:
+3. **Verify & Authorize via OAuth 2.1:**
    ```bash
    opencode mcp list
    ```
-   Inside OpenCode, run `/mcps` and authorize `atlassian-rovo` against your Atlassian Cloud site.
-3. Ask OpenCode to remediate `demo-fintech-payments-service/src/webhook.js` while following `demo-fintech-payments-service/.agents/skills/verigate-fintech-coding/SKILL.md`.
+   Inside OpenCode, run `/mcps`, select **`verigate-mcp`** (and `atlassian-rovo`), and complete the browser OAuth 2.1 site selection prompt.
+4. Prompt OpenCode inside `codegeist26` to follow `.opencode/skills/verigate-fintech-coding/SKILL.md` (testing via `npm --prefix demo-fintech-payments-service test`).
 
 ---
 

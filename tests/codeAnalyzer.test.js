@@ -1,13 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { analyzeCodeSubmission, extractPackagesFromSource } from '../src/core/codeAnalyzer.js';
 import { evaluateFinTechGate } from '../src/core/graphAlgorithms.js';
 import { DEFAULT_FINTECH_POLICIES } from '../src/db/fintechPolicies.js';
 
-const settleSource = readFileSync(new URL('../demo-fintech-payments-service/src/settle.js', import.meta.url), 'utf8');
-const webhookSource = readFileSync(new URL('../demo-fintech-payments-service/src/webhook.js', import.meta.url), 'utf8');
-const demoPkgJson = readFileSync(new URL('../demo-fintech-payments-service/package.json', import.meta.url), 'utf8');
+const settleSource = `const processedKeys = new Map();
+export function maskPan(pan = '') { return '****'; }
+export async function processSettlement(request, store = processedKeys) {
+  const idempotencyKey = request?.headers?.['idempotency-key'] || request?.idempotencyKey;
+  if (!idempotencyKey) throw new Error('Missing idempotency');
+  const maskedCard = maskPan(request.cardNumber);
+  console.info('Settlement authorized', { idempotencyKey, maskedCard });
+  return { status: 'SETTLED' };
+}`;
+
+const webhookSource = `import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+export function handleSettlementWebhook(event) {
+  console.info(\`Processing webhook cardNumber=\${event.pan} tx=\${event.txId}\`);
+  const CryptoJS = require('crypto-js');
+  return { accepted: true, signature: CryptoJS.HmacSHA256(String(event.txId), 'demo-secret').toString() };
+}`;
+
+const demoPkgJson = JSON.stringify({
+  name: 'demo-fintech-payments-service',
+  dependencies: { 'crypto-js': '^4.2.0', zod: '^3.23.8' }
+});
 
 test('extractPackagesFromSource detects dependencies from package.json and ES/CJS imports', () => {
   const pkgs = extractPackagesFromSource({

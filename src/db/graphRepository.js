@@ -299,3 +299,30 @@ export async function analyzePortfolioGovernance({ actorId = 'verigate-engine' }
     waveSchedule
   };
 }
+
+/**
+ * Resets active locks, quorum approvals, and graph nodes/edges for clean demo rehearsals
+ * while preserving the cryptographic provenance_ledger chain and TWG connection record.
+ */
+export async function resetPortfolioSandbox({ actorId = 'demo-reset' } = {}) {
+  await ensureSchema();
+
+  await Promise.all([
+    sql.prepare(`DELETE FROM semantic_locks`).execute(),
+    sql.prepare(`DELETE FROM quorum_approvals`).execute(),
+    sql.prepare(`DELETE FROM dependency_edges`).execute(),
+    sql.prepare(`DELETE FROM artifact_nodes WHERE node_key <> 'SYSTEM-TWG-CONNECTION'`).execute()
+  ]);
+
+  await appendProvenanceEntry({
+    issueKey: 'SYSTEM-RESET',
+    actorId,
+    actorType: 'HUMAN',
+    eventType: 'DEMO_SANDBOX_RESET',
+    acTextOrHash: 'Reset portfolio graph, semantic locks, and quorum state for fresh demo run',
+    agentRationale: { preservedLedgerChain: true, preservedTwgConnection: true },
+    payload: { resetAt: new Date().toISOString() }
+  });
+
+  return { ok: true };
+}

@@ -164,9 +164,17 @@ const App = () => {
   useEffect(() => {
     loadStatus();
     const subPromise = realtime.subscribeGlobal(LIVE_CHANNEL, (payload) => {
-      if (payload && typeof payload === 'object') {
+      let parsed = payload;
+      if (typeof payload === 'string') {
+        try {
+          parsed = JSON.parse(payload);
+        } catch {
+          parsed = { raw: payload };
+        }
+      }
+      if (parsed && typeof parsed === 'object') {
         setLiveBanner(
-          `[LIVE ${payload.eventType}] ${payload.resourceKey || payload.issueKey || payload.changedNodeKey || payload.policyId || 'Event received'}`
+          `[LIVE ${parsed.eventType || 'EVENT'}] ${parsed.resourceKey || parsed.issueKey || parsed.changedNodeKey || parsed.policyId || parsed.raw || 'Event received'}`
         );
         loadStatus();
       }
@@ -206,6 +214,12 @@ const App = () => {
       }
       if (res.seedSummary) {
         setSeedNotice(res.seedSummary);
+      }
+      if (res.resetComplete) {
+        setLastDrift(null);
+        setLastCodeEval(null);
+        setSeedNotice(null);
+        setPolicyNotice('Demo graph, locks, and quorum state reset cleanly (provenance chain preserved). Click "Load FinTech Scenario & Solve" or "Seed Live Jira + Confluence Demo".');
       }
       setStatus((prev) => ({
         ...prev,
@@ -429,6 +443,20 @@ const App = () => {
               >
                 Sign Checkpoint
               </Button>
+              <Button
+                appearance="subtle"
+                isDisabled={busy}
+                onClick={loadStatus}
+              >
+                Refresh Live State
+              </Button>
+              <Button
+                appearance="subtle"
+                isDisabled={busy}
+                onClick={() => runAction('resetDemoSandbox')}
+              >
+                Reset Demo State
+              </Button>
             </Inline>
           </Stack>
         </Box>
@@ -539,11 +567,15 @@ const App = () => {
                 <Box xcss={metricCardStyle}>
                   <Stack space="space.075">
                     <Text color="color.text.subtle">Active Intent Locks</Text>
-                    <Inline space="space.100" alignBlock="center">
+                    <Inline space="space.100" alignBlock="center" shouldWrap>
                       <Badge appearance={activeLocks.length > 0 ? 'important' : 'default'}>
                         {activeLocks.length}
                       </Badge>
-                      <Text>Fencing leases</Text>
+                      <Text>
+                        {activeLocks.length > 0
+                          ? activeLocks.map((l) => `${l.resourceKey} (#${l.fencingToken})`).join(', ')
+                          : 'No active leases'}
+                      </Text>
                     </Inline>
                   </Stack>
                 </Box>

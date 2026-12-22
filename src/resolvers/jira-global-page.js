@@ -22,6 +22,7 @@ import {
   analyzePortfolioGovernance,
   loadGraphSnapshot,
   propagateUpstreamMutation,
+  resetPortfolioSandbox,
   upsertArtifactNode,
   upsertDependencyEdge
 } from '../db/graphRepository.js';
@@ -513,6 +514,16 @@ resolver.define('authorPolicyRule', async (req) => {
   await broadcastLiveEvent('POLICY_AUTHORED', { policyId, ruleType });
   const state = await buildFullState(trace);
   return { authoredPolicyId: policyId, ...state, executionTrace: trace.export() };
+});
+
+resolver.define('resetDemoSandbox', async (req) => {
+  const trace = createTracer('resetDemoSandbox');
+  const accountId = req.context?.accountId || 'demo-operator';
+  await resetPortfolioSandbox({ actorId: accountId });
+  trace.add('db.resetPortfolioSandbox', 'Cleared semantic locks, quorum approvals, and stale graph nodes while preserving provenance_ledger chain');
+
+  const state = await buildFullState(trace);
+  return { resetComplete: true, ...state, executionTrace: trace.export() };
 });
 
 resolver.define('inspectProvenanceEntry', async (req) => {

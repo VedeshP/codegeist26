@@ -1,0 +1,39 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "verigate-mcp": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/forge/9815aba8-88f3-40b8-9466-80f4015bae70"
+      },
+      "atlassian-rovo": {
+        "type": "remote",
+        "url": "https://mcp.atlassian.com/v2/mcp"
+      }
+    }
+  },
+  "permission": {
+    "edit": {
+      "*": "deny",
+      "demo-fintech-payments-service/*": "allow",
+      "demo-fintech-payments-service/scripts/*": "deny",
+      "demo-fintech-payments-service/AGENTS.md": "deny",
+      "demo-fintech-payments-service/.agents/*": "deny"
+    },
+    "bash": {
+      "*": "ask",
+      "npm --prefix demo-fintech-payments-service test*": "allow",
+      "npm --prefix demo-fintech-payments-service run reset:buggy*": "allow",
+      "npm --prefix demo-fintech-payments-service run apply:fix*": "allow",
+      "node --experimental-default-type=module --test demo-fintech-payments-service/test/*.test.js*": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "forge *": "deny",
+      "git push *": "deny",
+      "git reset *": "deny",
+      "rm *": "deny",
+      "del *": "deny",
+      "Remove-Item *": "deny"
+    }
+  }
+}
