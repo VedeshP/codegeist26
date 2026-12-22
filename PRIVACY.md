@@ -6,8 +6,8 @@ The guided example is computed in memory using synthetic inputs. Live checks ins
 
 Jira event processing can store issue summaries, labels, links, acceptance criteria and account IDs. Confluence synchronization stores policy titles, versions and content hashes. The installation uses Forge SQL. History persists across reviews. No automatic record expiry or per-record deletion interface is provided.
 
-The Jira panel checks issue access. Site-wide portfolio and audit views require Jira administration. These views aggregate data across the installation and may include metadata from restricted projects. Use a test site whose data can be shared with its administrators. Posting a verdict publishes its summary as a Jira comment. Global refresh notifications carry event type and time.
+The Jira panel checks issue access (`EDIT_ISSUES`). Control Plane portfolio and audit views aggregate data across the installation and may include metadata from restricted projects. Use a test site whose data can be shared with site users. Posting a verdict publishes its summary as a Jira comment. Global refresh notifications carry event type and time.
 
-Teamwork Graph queries use the active user's context. No audit documents are published by this build. External coding clients and model providers have separate data-handling policies. Only connect trusted clients.
+Teamwork Graph queries use the active user's context. When a Teamwork Graph connector is configured on the site, verification summaries (decision, score, and Merkle root—without raw source code) are published to the site's Teamwork Graph. External coding clients and model providers have separate data-handling policies. Only connect trusted clients.
 
 Contact the project team through https://github.com/VedeshP/codegeist26/issues without including confidential data.
