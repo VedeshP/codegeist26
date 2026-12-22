@@ -374,6 +374,35 @@ export async function getLedgerEntries({ issueKey = null, limit = 50 } = {}) {
 }
 
 /**
+ * Returns all ledger rows in ascending chronological order for chain/Merkle inspection.
+ */
+export async function getAllLedgerRowsOrdered() {
+  await ensureSchema();
+  const { rows } = await sql
+    .prepare(
+      `SELECT seq_id, entry_id, issue_key, actor_id, actor_type, event_type, ac_hash, policy_bundle_hash, agent_rationale_json, payload_json, prev_hash, entry_hash, timestamp_iso
+       FROM provenance_ledger ORDER BY seq_id ASC`
+    )
+    .execute();
+
+  return rows.map((row) => ({
+    seqId: Number(row.seq_id),
+    entryId: row.entry_id,
+    issueKey: row.issue_key,
+    actorId: row.actor_id,
+    actorType: row.actor_type,
+    eventType: row.event_type,
+    acHash: row.ac_hash,
+    policyBundleHash: row.policy_bundle_hash,
+    agentRationale: JSON.parse(row.agent_rationale_json),
+    payload: JSON.parse(row.payload_json),
+    prevHash: row.prev_hash,
+    entryHash: row.entry_hash,
+    timestampIso: row.timestamp_iso
+  }));
+}
+
+/**
  * Verifies the entire stored provenance chain from genesis and returns its Merkle root.
  */
 export async function verifyStoredLedgerIntegrity() {
